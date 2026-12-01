@@ -5,7 +5,7 @@
 
 <p align="center">
   <strong>Software Developer & AI Engineer | CS Student</strong> <br/>
-  Access my <a href="https://sofiab-portfolio.vercel.app/">personal Portfolio Website</a>
+  Access my <a href="https://sofiabotechia.vercel.app/">Portfolio Website</a>
   <div>
     <a href="https://github.com/sofiahernandes"><img height="30px" src="https://skillicons.dev/icons?i=github"/></a>
     &nbsp;

@@ -6,10 +6,5 @@ export default function DesktopLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <>
-      {children}
-      <Desktop />
-    </>
-  );
+  return <Desktop>{children}</Desktop>;
 }

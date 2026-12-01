@@ -1,10 +1,11 @@
 'use client';
 
-import type React from 'react';
+export default function Contact({ isActive }: { isActive?: boolean }) {
+  const Heading = isActive ? 'h1' : 'h2';
 
-export default function Contact() {
   return (
     <div className="flex flex-col justify-center gap-2 h-full p-2 text-sm text-wrap">
+      <Heading className="sr-only">Contact Sofia Botechia Hernandes</Heading>
       <p>
         <span className="underline">Phone number:</span> +55(11)94447-8200
       </p>

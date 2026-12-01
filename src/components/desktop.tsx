@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type React from 'react';
 import Image from 'next/image';
 import Window, { AppWindow } from '@/components/window';
+import { DesktopBootProvider } from '@/components/desktop-boot-context';
 import Navbar from './navbar';
 import Dock, { AppConfig } from './dock';
 import {
@@ -286,7 +288,7 @@ function buildProjectDetailWindow(project: PortfolioProject): AppWindow {
   };
 }
 
-const Desktop = () => {
+const Desktop = ({ children }: { children?: React.ReactNode }) => {
   const [openWindows, setOpenWindows] = useState<AppWindow[]>([]);
   const [focusStack, setFocusStack] = useState<string[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
@@ -654,7 +656,9 @@ const Desktop = () => {
   };
 
   return (
-    <main className="desktop-orientation-frame desktop-viewport bg-gray-50">
+    <DesktopBootProvider ready={desktopBootReady}>
+      {children}
+      <main className="desktop-orientation-frame desktop-viewport bg-gray-50">
       <div
         className={`desktop-stage desktop-scene relative ${
           desktopBootReady ? 'is-ready' : ''
@@ -748,6 +752,7 @@ const Desktop = () => {
         </div>
       </div>
     </main>
+    </DesktopBootProvider>
   );
 };
 

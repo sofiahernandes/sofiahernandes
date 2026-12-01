@@ -7,7 +7,7 @@
 - **Full Name:** Sofia Botechia Hernandes (also known as Sofia Botechia)
 - **Role:** Software Developer & AI Engineer
 - **Location:** São Paulo, SP, Brazil
-- **Website:** https://sofiab-portfolio.vercel.app/
+- **Website:** https://sofiabotechia.vercel.app/
 - **Email:** mailto:sofiahernandes.dev@gmail.com
 - **Phone:** +55 (11) 94447-8200
 - **Languages:** Portuguese (Native), English (C2 Proficient), Spanish (C1 Advanced)
@@ -55,11 +55,11 @@ Alongside public brand platforms, her work as an AI Engineer involves designing 
 
 ## Verified Links
 
-- [Portfolio Website](https://sofiab-portfolio.vercel.app/): Official interactive desktop portfolio.
-- [Projects](https://sofiab-portfolio.vercel.app/projects): Selected engineering and AI case studies ([Amazônia](https://sofiab-portfolio.vercel.app/projects/amazonia), [Margaret](https://sofiab-portfolio.vercel.app/projects/margaret), [Lumière](https://sofiab-portfolio.vercel.app/projects/lumiere), [Arkana](https://sofiab-portfolio.vercel.app/projects/arkana), [Manà](https://sofiab-portfolio.vercel.app/projects/mana)).
-- [About](https://sofiab-portfolio.vercel.app/about): Bio and engineering background.
-- [Resume](https://sofiab-portfolio.vercel.app/resume): View and download PDF resume.
-- [Contact](https://sofiab-portfolio.vercel.app/contact): Direct contact channels.
+- [Portfolio Website](https://sofiabotechia.vercel.app/): Official interactive desktop portfolio.
+- [Projects](https://sofiabotechia.vercel.app/projects): Selected engineering and AI case studies ([Amazônia](https://sofiabotechia.vercel.app/projects/amazonia), [Margaret](https://sofiabotechia.vercel.app/projects/margaret), [Lumière](https://sofiabotechia.vercel.app/projects/lumiere), [Arkana](https://sofiabotechia.vercel.app/projects/arkana), [Manà](https://sofiabotechia.vercel.app/projects/mana)).
+- [About](https://sofiabotechia.vercel.app/about): Bio and engineering background.
+- [Resume](https://sofiabotechia.vercel.app/resume): View and download PDF resume.
+- [Contact](https://sofiabotechia.vercel.app/contact): Direct contact channels.
 - [GitHub Profile](https://github.com/sofiahernandes): Code repositories and open-source projects.
 - [LinkedIn Profile](https://www.linkedin.com/in/sofiahernandes): Professional network and career history.
 - [Instagram Profile](https://www.instagram.com/sofiabotechia/): Visual portfolio and personal updates.

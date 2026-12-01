@@ -16,10 +16,15 @@ import {
 import { getProjectPath, isPlainLeftClick } from '@/lib/desktop-routes';
 
 interface ProjectsShelfViewProps {
+  isActive?: boolean;
   onSelectProject: (project: PortfolioProject) => void;
 }
 
-export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
+export function ProjectsShelfView({
+  isActive,
+  onSelectProject,
+}: ProjectsShelfViewProps) {
+  const Heading = isActive ? 'h1' : 'h2';
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -51,7 +56,9 @@ export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
   return (
     <section className="relative flex h-full w-full flex-col overflow-hidden bg-[#f4f3f0] px-5 py-5 text-[#171717] select-none md:px-10 md:py-8">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
-        <h2 className="text-lg font-bold tracking-tight md:text-xl">Projects</h2>
+        <Heading className="text-lg font-bold tracking-tight md:text-xl">
+          Projects
+        </Heading>
 
         <div className="flex items-center gap-4 text-sm text-[#9a9a9a] md:gap-5">
           <span className="hidden sm:inline">
@@ -141,6 +148,7 @@ export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
 
 interface ProjectDetailInternalPageProps {
   project: PortfolioProject;
+  isActive?: boolean;
   onBackToShelf: () => void;
   onSelectProject: (project: PortfolioProject) => void;
 }
@@ -236,9 +244,11 @@ function CaseStudySectionRenderer({
 
 export function ProjectDetailInternalPage({
   project,
+  isActive = true,
   onBackToShelf,
   onSelectProject,
 }: ProjectDetailInternalPageProps) {
+  const Heading = isActive ? 'h1' : 'h2';
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentIndex = portfolioProjects.findIndex((p) => p.id === project.id);
@@ -310,9 +320,9 @@ export function ProjectDetailInternalPage({
 
           <header className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
             <div className="flex max-w-4xl flex-col items-center">
-              <h1 className="font-serif text-5xl font-medium leading-tight tracking-tight text-balance text-black sm:text-6xl">
+              <Heading className="font-serif text-5xl font-medium leading-tight tracking-tight text-balance text-black sm:text-6xl">
                 {project.title}
-              </h1>
+              </Heading>
             </div>
 
             {project.headline && (
@@ -413,10 +423,12 @@ export function ProjectDetailInternalPage({
 
 export default function ProjectsWindow({
   projectSlug,
+  isActive,
   onSelectProject,
   onBackToShelf,
 }: {
   projectSlug?: string;
+  isActive?: boolean;
   onSelectProject?: (project: PortfolioProject) => void;
   onBackToShelf?: () => void;
 }) {
@@ -428,6 +440,7 @@ export default function ProjectsWindow({
     return (
       <ProjectDetailInternalPage
         project={project}
+        isActive={isActive}
         onBackToShelf={() => onBackToShelf?.()}
         onSelectProject={(next) => onSelectProject?.(next)}
       />
@@ -436,6 +449,7 @@ export default function ProjectsWindow({
 
   return (
     <ProjectsShelfView
+      isActive={isActive}
       onSelectProject={(project) => onSelectProject?.(project)}
     />
   );

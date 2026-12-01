@@ -10,6 +10,12 @@ import {
   getDesktopPointerPosition,
   getDesktopWorkArea,
 } from '@/lib/desktop-viewport';
+import Contact from '@/components/contact';
+import FolderWindow from '@/components/folder-window';
+import GardenImage from '@/components/garden-image';
+import HomeImage from '@/components/home-image';
+import ProjectsWindow from '@/components/projects-window';
+import Resume from '@/components/resume';
 import type { PortfolioProject } from '@/lib/content/projects';
 
 export interface AppWindow {
@@ -27,6 +33,7 @@ export interface AppWindow {
 type WindowContentProps = {
   title?: string;
   projectSlug?: string;
+  isActive?: boolean;
   onOpenFolder?: (title: string, id: string) => void;
   onSelectProject?: (project: PortfolioProject) => void;
   onBackToShelf?: () => void;
@@ -34,13 +41,13 @@ type WindowContentProps = {
 
 const componentMap: Record<string, React.ComponentType<WindowContentProps>> = {
   Finder: dynamic(() => import('@/components/finder')),
-  Contact: dynamic(() => import('@/components/contact')),
-  Resume: dynamic(() => import('@/components/resume')),
   Terminal: dynamic(() => import('@/components/terminal')),
-  Home: dynamic(() => import('@/components/home-image')),
-  Garden: dynamic(() => import('@/components/garden-image')),
-  Folder: dynamic(() => import('@/components/folder-window')),
-  Projects: dynamic(() => import('@/components/projects-window')),
+  Contact,
+  Resume,
+  Home: HomeImage,
+  Garden: GardenImage,
+  Folder: FolderWindow,
+  Projects: ProjectsWindow,
 };
 
 interface WindowProps {
@@ -343,6 +350,7 @@ export default function Window({
           <AppComponent
             title={window.title}
             projectSlug={window.projectSlug}
+            isActive={isActive}
             onOpenFolder={onOpenFolder}
             onSelectProject={onSelectProject}
             onBackToShelf={onBackToShelf}

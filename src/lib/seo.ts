@@ -5,7 +5,7 @@ import {
 } from '@/lib/content/projects';
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://sofiab-portfolio.vercel.app'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://sofiabotechia.vercel.app/'
 ).replace(/\/+$/, '');
 
 export const SEO_CONFIG = {

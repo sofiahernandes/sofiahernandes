@@ -51,7 +51,8 @@ const clothes = [
 type ClothingType = (typeof clothes)[number]['type'];
 type SelectedClothes = Record<ClothingType, string | null>;
 
-function AboutFolderWindow() {
+function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
+  const Heading = isActive ? 'h1' : 'h2';
   const [startIndex, setStartIndex] = useState(0);
   const [selectedClothes, setSelectedClothes] = useState<SelectedClothes>({
     top: '/images/clothes/shirt-2.png',
@@ -110,9 +111,9 @@ function AboutFolderWindow() {
 
       <div className="desktop-folder-layout mx-auto grid h-full max-w-full grid-cols-1 gap-6 overflow-y-auto overflow-x-hidden px-14 py-6 md:min-h-0 md:grid-cols-[minmax(0,1.3fr)_minmax(300px,1.3fr)] md:grid-rows-[minmax(0,1.3fr)] md:gap-8 md:overflow-hidden md:px-24">
         <article className="desktop-folder-article min-h-0 self-center md:flex md:flex-col md:overflow-hidden md:self-stretch">
-          <h2 className="text-3xl font-extrabold text-balance">
+          <Heading className="text-3xl font-extrabold text-balance">
             {aboutContent.title}
-          </h2>
+          </Heading>
 
           <div className="desktop-folder-scroll-region relative min-h-0 md:flex-1">
             <div className="scrollbar-none h-full overflow-y-auto text-sm text-[#352924]">
@@ -234,16 +235,19 @@ function AboutFolderWindow() {
 
 export default function FolderWindow({
   title,
+  isActive,
   onSelectProject,
 }: {
   title?: string;
+  isActive?: boolean;
   onSelectProject?: (project: PortfolioProject) => void;
 }) {
-  if (title === 'About') return <AboutFolderWindow />;
-  if (title === 'Resume') return <Resume />;
+  if (title === 'About') return <AboutFolderWindow isActive={isActive} />;
+  if (title === 'Resume') return <Resume isActive={isActive} />;
   if (title === 'Projects') {
     return (
       <ProjectsShelfView
+        isActive={isActive}
         onSelectProject={(project) => onSelectProject?.(project)}
       />
     );

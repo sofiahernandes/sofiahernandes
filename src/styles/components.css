@@ -311,6 +311,7 @@
       overflow: hidden;
     }
 
+    .desktop-viewport .desktop-folder-layout h1,
     .desktop-viewport .desktop-folder-layout h2 {
       font-size: clamp(1rem, 3vw, 1.5rem);
       line-height: 1.05;
