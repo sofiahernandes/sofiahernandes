@@ -98,6 +98,7 @@ export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
               onClick={(e) => {
                 if (!isPlainLeftClick(e)) return;
                 e.preventDefault();
+                e.stopPropagation();
                 onSelectProject(project);
               }}
               style={{ scrollSnapAlign: 'start' }}
@@ -267,6 +268,7 @@ export function ProjectDetailInternalPage({
               onClick={(e) => {
                 if (!isPlainLeftClick(e)) return;
                 e.preventDefault();
+                e.stopPropagation();
                 onBackToShelf();
               }}
               className="font-semibold text-black transition-colors hover:bg-gray-50 hover:text-black"
@@ -280,6 +282,7 @@ export function ProjectDetailInternalPage({
                 onClick={(e) => {
                   if (!isPlainLeftClick(e)) return;
                   e.preventDefault();
+                  e.stopPropagation();
                   onSelectProject(prevProject);
                 }}
                 className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
@@ -293,6 +296,7 @@ export function ProjectDetailInternalPage({
                 onClick={(e) => {
                   if (!isPlainLeftClick(e)) return;
                   e.preventDefault();
+                  e.stopPropagation();
                   onSelectProject(nextProject);
                 }}
                 className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
