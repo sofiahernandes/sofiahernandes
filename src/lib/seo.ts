@@ -1,3 +1,9 @@
+import type { Metadata } from 'next';
+import {
+  portfolioProjects,
+  type PortfolioProject,
+} from '@/lib/content/projects';
+
 export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || 'https://sofiab-portfolio.vercel.app'
 ).replace(/\/+$/, '');
@@ -57,6 +63,81 @@ export const SEO_CONFIG = {
     'Brazil Software Developer',
   ],
 } as const;
+
+export function toAbsoluteUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${SITE_URL}${normalized}`;
+}
+
+export function buildPageMetadata({
+  title,
+  description,
+  path,
+  keywords,
+  image,
+  type = 'website',
+}: {
+  title?: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  image?: {
+    url: string;
+    alt: string;
+    width?: number;
+    height?: number;
+  };
+  type?: 'website' | 'article' | 'profile';
+}): Metadata {
+  const canonicalUrl = path === '/' ? `${SITE_URL}/` : toAbsoluteUrl(path);
+  const fullTitle = title ? `${title} | ${SEO_CONFIG.siteName}` : SEO_CONFIG.title;
+  const ogImageUrl = image ? toAbsoluteUrl(image.url) : SEO_CONFIG.ogImage.url;
+  const ogImageAlt = image?.alt ?? SEO_CONFIG.ogImage.alt;
+  const ogImageWidth = image?.width ?? SEO_CONFIG.ogImage.width;
+  const ogImageHeight = image?.height ?? SEO_CONFIG.ogImage.height;
+
+  return {
+    ...(title ? { title } : { title: { absolute: SEO_CONFIG.title } }),
+    description,
+    ...(keywords ? { keywords } : {}),
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type,
+      url: canonicalUrl,
+      siteName: SEO_CONFIG.siteName,
+      title: fullTitle,
+      description,
+      locale: SEO_CONFIG.locale,
+      alternateLocale: [...SEO_CONFIG.alternateLocales],
+      images: [
+        {
+          url: ogImageUrl,
+          secureUrl: ogImageUrl,
+          width: ogImageWidth,
+          height: ogImageHeight,
+          alt: ogImageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: fullTitle,
+      description,
+      creator: '@sofiabotechia',
+      images: [
+        {
+          url: ogImageUrl,
+          width: ogImageWidth,
+          height: ogImageHeight,
+          alt: ogImageAlt,
+        },
+      ],
+    },
+  };
+}
 
 export function getPortfolioJsonLd() {
   return {
@@ -189,27 +270,184 @@ export function getPortfolioJsonLd() {
         '@type': 'ItemList',
         '@id': `${SITE_URL}/#projects`,
         name: 'Selected Engineering & AI Projects by Sofia Botechia Hernandes',
+        itemListElement: portfolioProjects.map((project, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: project.title,
+          url: toAbsoluteUrl(`/projects/${project.slug}`),
+          description: project.summaryParagraphs[0],
+        })),
+      },
+    ],
+  };
+}
+
+export function getSubPageJsonLd({
+  path,
+  name,
+  description,
+  pageType,
+}: {
+  path: string;
+  name: string;
+  description: string;
+  pageType: 'AboutPage' | 'ContactPage' | 'ProfilePage' | 'CollectionPage';
+}) {
+  const url = toAbsoluteUrl(path);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': pageType,
+        '@id': `${url}#webpage`,
+        url,
+        name: `${name} | ${SEO_CONFIG.siteName}`,
+        description,
+        inLanguage: 'en-US',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        about: {
+          '@id': `${SITE_URL}/#person`,
+        },
+        breadcrumb: {
+          '@id': `${url}#breadcrumb`,
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
         itemListElement: [
           {
             '@type': 'ListItem',
             position: 1,
-            name: 'Enterprise Rebranding & CMS Platforms',
-            description:
-              'Operationally critical web applications and reusable CMS architectures built for Amazônia, Ativos (Banco do Brasil), Banco da Amazônia, Crown, GCB Investimentos, and Totvs Techfin across 16+ enterprise websites.',
+            name: 'Home',
+            item: `${SITE_URL}/`,
           },
           {
             '@type': 'ListItem',
             position: 2,
-            name: 'Internal AI Automations & Multi-Agent Systems',
-            description:
-              'Production AI systems, RAG pipelines, managed internal plugins, and custom multi-agent workflows built to accelerate enterprise operations.',
+            name,
+            item: url,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function getProjectsCollectionJsonLd() {
+  const url = toAbsoluteUrl('/projects');
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${url}#webpage`,
+        url,
+        name: `Projects | ${SEO_CONFIG.siteName}`,
+        description:
+          'Selected software engineering, headless CMS, distributed systems, and AI agent projects built by Sofia Botechia Hernandes.',
+        inLanguage: 'en-US',
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        about: {
+          '@id': `${SITE_URL}/#person`,
+        },
+        mainEntity: {
+          '@id': `${url}#itemlist`,
+        },
+        breadcrumb: {
+          '@id': `${url}#breadcrumb`,
+        },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${url}#itemlist`,
+        name: 'Portfolio Projects by Sofia Botechia Hernandes',
+        numberOfItems: portfolioProjects.length,
+        itemListElement: portfolioProjects.map((project, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: toAbsoluteUrl(`/projects/${project.slug}`),
+          name: project.title,
+          description: project.summaryParagraphs[0],
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Projects',
+            item: url,
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function getProjectCaseStudyJsonLd(project: PortfolioProject) {
+  const url = toAbsoluteUrl(`/projects/${project.slug}`);
+  const coverUrl = toAbsoluteUrl(project.coverImage);
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CreativeWork',
+        '@id': `${url}#project`,
+        url,
+        name: project.title,
+        headline: project.headline || project.title,
+        description: project.summaryParagraphs[0],
+        genre: project.category,
+        dateCreated: project.year,
+        inLanguage: 'en-US',
+        image: coverUrl,
+        keywords: project.tags.join(', '),
+        creator: {
+          '@id': `${SITE_URL}/#person`,
+        },
+        author: {
+          '@id': `${SITE_URL}/#person`,
+        },
+        isPartOf: {
+          '@id': `${SITE_URL}/#website`,
+        },
+        sameAs: project.links.map((link) => link.href),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${url}#breadcrumb`,
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_URL}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: 'Projects',
+            item: toAbsoluteUrl('/projects'),
           },
           {
             '@type': 'ListItem',
             position: 3,
-            name: 'Custom Full-Stack Web Applications & UX/UI Systems',
-            description:
-              'End-to-end digital products designed and engineered for businesses and creators from UX research to cloud deployment.',
+            name: project.title,
+            item: url,
           },
         ],
       },

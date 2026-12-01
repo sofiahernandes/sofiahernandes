@@ -56,6 +56,10 @@ Alongside public brand platforms, her work as an AI Engineer involves designing 
 ## Verified Links
 
 - [Portfolio Website](https://sofiab-portfolio.vercel.app/): Official interactive desktop portfolio.
+- [Projects](https://sofiab-portfolio.vercel.app/projects): Selected engineering and AI case studies ([Amazônia](https://sofiab-portfolio.vercel.app/projects/amazonia), [Margaret](https://sofiab-portfolio.vercel.app/projects/margaret), [Lumière](https://sofiab-portfolio.vercel.app/projects/lumiere), [Arkana](https://sofiab-portfolio.vercel.app/projects/arkana), [Manà](https://sofiab-portfolio.vercel.app/projects/mana)).
+- [About](https://sofiab-portfolio.vercel.app/about): Bio and engineering background.
+- [Resume](https://sofiab-portfolio.vercel.app/resume): View and download PDF resume.
+- [Contact](https://sofiab-portfolio.vercel.app/contact): Direct contact channels.
 - [GitHub Profile](https://github.com/sofiahernandes): Code repositories and open-source projects.
 - [LinkedIn Profile](https://www.linkedin.com/in/sofiahernandes): Professional network and career history.
 - [Instagram Profile](https://www.instagram.com/sofiabotechia/): Visual portfolio and personal updates.
