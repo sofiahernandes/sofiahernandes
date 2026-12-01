@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function NotFound() {
+export default function SiteNotFound() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-6 text-center text-black">
       <h1 className="text-4xl font-extrabold tracking-tight">

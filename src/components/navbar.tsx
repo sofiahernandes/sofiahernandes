@@ -1,8 +1,12 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import { isPlainLeftClick } from '@/lib/desktop-routes';
 import favicon from '../app/favicon.svg';
 
-export default function Navbar() {
+interface NavbarProps {
+  onNavigateHome?: () => void;
+}
+
+export default function Navbar({ onNavigateHome }: NavbarProps) {
   const getDatetime = (): string => {
     const date = new Date();
 
@@ -36,10 +40,15 @@ export default function Navbar() {
     <header className="fixed top-0 left-0 right-0 z-50 h-8 bg-white backdrop-blur-md select-none">
       <div className="flex h-full items-center justify-between px-6 text-sm">
         <div className="flex items-center gap-5">
-          <Link
+          <a
             href="/"
             aria-label="Sofia Botechia Hernandes Home"
             className="transition-all duration-200 hover:opacity-50"
+            onClick={(e) => {
+              if (!onNavigateHome || !isPlainLeftClick(e)) return;
+              e.preventDefault();
+              onNavigateHome();
+            }}
           >
             <Image
               src={favicon}
@@ -49,7 +58,7 @@ export default function Navbar() {
               className="h-5 w-5"
               priority
             />
-          </Link>
+          </a>
 
           <nav className="desktop-menu hidden md:flex gap-5">
             <span>Finder</span>

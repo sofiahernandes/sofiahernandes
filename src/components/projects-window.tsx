@@ -13,6 +13,7 @@ import {
   type ProjectCaseStudySection,
   type ProjectMediaItem,
 } from '@/lib/content/projects';
+import { getProjectPath, isPlainLeftClick } from '@/lib/desktop-routes';
 
 interface ProjectsShelfViewProps {
   onSelectProject: (project: PortfolioProject) => void;
@@ -90,10 +91,15 @@ export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
           }}
         >
           {portfolioProjects.map((project) => (
-            <button
+            <a
               key={project.id}
-              type="button"
-              onClick={() => onSelectProject(project)}
+              href={getProjectPath(project.slug)}
+              aria-label={`Open ${project.title} project case study`}
+              onClick={(e) => {
+                if (!isPlainLeftClick(e)) return;
+                e.preventDefault();
+                onSelectProject(project);
+              }}
               style={{ scrollSnapAlign: 'start' }}
               className="group relative flex shrink-0 flex-col items-center text-left focus:outline-none"
             >
@@ -111,7 +117,7 @@ export function ProjectsShelfView({ onSelectProject }: ProjectsShelfViewProps) {
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/10 via-transparent to-white/15 opacity-70" />
                 </div>
               </div>
-            </button>
+            </a>
           ))}
         </div>
 
@@ -255,33 +261,46 @@ export function ProjectDetailInternalPage({
         <div className="mx-auto flex max-w-6xl flex-col gap-12">
           {/* Top Navigation Bar inside the window */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={onBackToShelf}
+            <a
+              href="/projects"
+              aria-label="Back to Projects shelf"
+              onClick={(e) => {
+                if (!isPlainLeftClick(e)) return;
+                e.preventDefault();
+                onBackToShelf();
+              }}
               className="font-semibold text-black transition-colors hover:bg-gray-50 hover:text-black"
             >
               <BackIcon className="h-6 w-6" />
-            </button>
+            </a>
 
             <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onSelectProject(prevProject)}
+              <a
+                href={getProjectPath(prevProject.slug)}
+                onClick={(e) => {
+                  if (!isPlainLeftClick(e)) return;
+                  e.preventDefault();
+                  onSelectProject(prevProject);
+                }}
                 className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
                 aria-label={`Previous project: ${prevProject.title}`}
               >
                 <BackIcon className="h-2 w-2" />
                 <span className="hidden sm:inline">{prevProject.title}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onSelectProject(nextProject)}
+              </a>
+              <a
+                href={getProjectPath(nextProject.slug)}
+                onClick={(e) => {
+                  if (!isPlainLeftClick(e)) return;
+                  e.preventDefault();
+                  onSelectProject(nextProject);
+                }}
                 className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
                 aria-label={`Next project: ${nextProject.title}`}
               >
                 <span className="hidden sm:inline">{nextProject.title}</span>
                 <NextIcon className="h-2 w-2" />
-              </button>
+              </a>
             </div>
           </div>
 

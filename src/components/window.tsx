@@ -46,6 +46,7 @@ const componentMap: Record<string, React.ComponentType<WindowContentProps>> = {
 interface WindowProps {
   window: AppWindow;
   isActive: boolean;
+  zIndex?: number;
   onClose: () => void;
   onFocus: () => void;
   onOpenFolder: (title: string, id: string) => void;
@@ -56,6 +57,7 @@ interface WindowProps {
 export default function Window({
   window,
   isActive,
+  zIndex,
   onClose,
   onFocus,
   onOpenFolder,
@@ -264,30 +266,33 @@ export default function Window({
     setIsMaximized(!isMaximized);
   };
 
-  const handleMinimize = () => {
+  const handleMinimize = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onClose();
+  };
+
+  const handleCloseClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onClose();
   };
 
   const contentBgClass = 'bg-white';
   const textClass = 'text-black';
   const isInternalProjectPage = Boolean(window.projectSlug);
-  const zIndexClass = isInternalProjectPage
-    ? isActive
-      ? 'z-40'
-      : 'z-30'
-    : isActive
-      ? 'z-10'
-      : 'z-0';
+  const resolvedZIndex =
+    zIndex ??
+    (isInternalProjectPage ? (isActive ? 40 : 30) : isActive ? 10 : 1);
 
   return (
     <div
       ref={windowRef}
-      className={`desktop-window-shell absolute rounded-sm overflow-hidden drop-shadow-md drop-shadow-black/60 transition-shadow ${contentBgClass} ${zIndexClass}`}
+      className={`desktop-window-shell absolute rounded-sm overflow-hidden drop-shadow-md drop-shadow-black/60 transition-shadow ${contentBgClass}`}
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
         width: `${size.width}px`,
         height: `${size.height}px`,
+        zIndex: resolvedZIndex,
       }}
       onClick={onFocus}
     >
@@ -300,7 +305,7 @@ export default function Window({
             type="button"
             aria-label={`Close ${window.title} window`}
             className="desktop-window-control desktop-window-close-control flex h-3 w-10 items-center justify-center rounded-full bg-rose-400 hover:bg-red-600 md:w-3"
-            onClick={onClose}
+            onClick={handleCloseClick}
           >
             <X className="desktop-window-control-icon desktop-window-close-icon h-2 w-2 text-red-900 md:opacity-60 md:hover:opacity-100" />
           </button>

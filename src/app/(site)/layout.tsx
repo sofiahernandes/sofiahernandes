@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { headers } from 'next/headers';
 import '@/styles/globals.css';
 import type React from 'react';
 import { dmSans } from '@/app/fonts';
@@ -25,9 +24,6 @@ export const metadata: Metadata = {
   publisher: SEO_CONFIG.author.name,
   keywords: [...SEO_CONFIG.keywords],
   category: 'technology',
-  alternates: {
-    canonical: `${SITE_URL}/`,
-  },
   robots: {
     index: true,
     follow: true,
@@ -92,22 +88,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function SiteLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const headerList = await headers();
-  const pathname =
-    headerList.get('next-url') ||
-    headerList.get('x-next-url') ||
-    headerList.get('x-matched-path') ||
-    '';
-
-  if (pathname.startsWith('/admin')) {
-    return <>{children}</>;
-  }
-
   const jsonLd = getPortfolioJsonLd();
 
   return (

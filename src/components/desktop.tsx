@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Window, { AppWindow } from '@/components/window';
 import Navbar from './navbar';
@@ -11,6 +11,14 @@ import {
   getDesktopWorkArea,
   isCompactDesktopViewport,
 } from '@/lib/desktop-viewport';
+import {
+  DESKTOP_FOLDER_ROUTES,
+  formatDocumentTitle,
+  isPlainLeftClick,
+  normalizeDesktopPath,
+  resolveDesktopRoute,
+  resolveRouteForWindow,
+} from '@/lib/desktop-routes';
 import type { PortfolioProject } from '@/lib/content/projects';
 
 const appsConfig: AppConfig[] = [
@@ -74,23 +82,241 @@ const aboutImages = [
   '/images/clothes/pants-2.png',
 ];
 
-const Desktop = () => {
-  const folderIcons = [
-    { id: 'folder-1', title: 'Projects', x: '1rem', y: '20%' },
-    { id: 'folder-2', title: 'About', x: '4rem', y: '35%' },
-    { id: 'folder-3', title: 'Resume', x: '1rem', y: '50%' },
-    { id: 'folder-4', title: 'Contact', x: '4rem', y: '65%' },
-  ];
+type HistorySyncMode = 'push' | 'replace' | 'none';
 
+function syncBrowserUrl(
+  path: string,
+  documentTitle: string,
+  mode: HistorySyncMode,
+) {
+  if (typeof window === 'undefined') return;
+  document.title = documentTitle;
+  if (mode === 'none') return;
+
+  const targetPath = normalizeDesktopPath(path);
+  const currentPath = normalizeDesktopPath(window.location.pathname);
+  if (currentPath === targetPath) return;
+
+  if (mode === 'push') {
+    window.history.pushState({ desktopPath: targetPath }, '', targetPath);
+  } else {
+    window.history.replaceState({ desktopPath: targetPath }, '', targetPath);
+  }
+}
+
+function buildBaseDesktopWindows(): { garden: AppWindow; home: AppWindow } {
+  const { width: winWidth, height: winHeight } = getDesktopViewport();
+  const mobile = isCompactDesktopViewport();
+  const workArea = getDesktopWorkArea();
+  const aspectRatio = 2700 / 1539;
+  const gardenAspectRatio = 1175 / 940;
+  const chromeHeight = 28;
+  const maxWindowWidth = Math.max(320, winWidth - (mobile ? 16 : 200));
+  const maxWindowHeight = Math.max(220, workArea.height);
+  const maxContentWidth = maxWindowWidth;
+  const maxContentHeight = maxWindowHeight - chromeHeight;
+  const homeMaxContentHeight = maxContentHeight * (mobile ? 0.9 : 0.95);
+  const width = Math.min(maxContentWidth, homeMaxContentHeight * aspectRatio);
+  const height = width / aspectRatio + chromeHeight;
+  const gardenMaxContentHeight = Math.max(
+    260,
+    (workArea.height - chromeHeight) * (mobile ? 1.2 : 1.1),
+  );
+  const gardenContentWidth = Math.min(
+    width * (mobile ? 0.7 : 0.65),
+    gardenMaxContentHeight * gardenAspectRatio,
+  );
+  const gardenSize = {
+    width: gardenContentWidth,
+    height: gardenContentWidth / gardenAspectRatio + chromeHeight,
+  };
+  const homeWindow = clampDesktopWindow(
+    {
+      x: mobile ? (winWidth - width) / 2 : winWidth - width - 24,
+      y: mobile ? 40 : (winHeight - height) / 2.5,
+    },
+    { width, height },
+  );
+  const homeLift = Math.min(height * 0.1, mobile ? 40 : 72);
+  const { position, size } = clampDesktopWindow(
+    {
+      x: homeWindow.position.x,
+      y: homeWindow.position.y - homeLift,
+    },
+    homeWindow.size,
+  );
+  const gardenOffset = {
+    x: Math.min(width * 0.1, mobile ? 50 : 150),
+    y: Math.min(height * 0.74, mobile ? 184 : 324),
+  };
+  const gardenWindow = clampDesktopWindow(
+    {
+      x: position.x - gardenOffset.x,
+      y: position.y + gardenOffset.y,
+    },
+    gardenSize,
+  );
+
+  return {
+    garden: {
+      id: 'garden',
+      title: 'Garden',
+      component: 'Garden',
+      position: gardenWindow.position,
+      size: gardenWindow.size,
+      innerWidth: winWidth,
+      innerHeight: winHeight,
+    },
+    home: {
+      id: 'home',
+      title: 'Home',
+      component: 'Home',
+      position,
+      size,
+      innerWidth: winWidth,
+      innerHeight: winHeight,
+    },
+  };
+}
+
+function buildFolderWindow(title: string, id: string): AppWindow {
+  const { width: winWidth, height: winHeight } = getDesktopViewport();
+  const mobile = isCompactDesktopViewport();
+  const isAbout = title === 'About';
+  const isResume = title === 'Resume';
+  const isProjects = title === 'Projects';
+  const workArea = getDesktopWorkArea();
+  const chromeHeight = 28;
+  const sideMargin = mobile ? 8 : 16;
+
+  const width = isAbout
+    ? (() => {
+        const maxWindowWidth = Math.min(
+          workArea.width,
+          Math.max(320, winWidth - sideMargin * 2),
+        );
+
+        return Math.min(maxWindowWidth, Math.max(520, winWidth * 0.72));
+      })()
+    : isProjects
+      ? Math.min(
+          workArea.width,
+          mobile
+            ? winWidth * 0.94
+            : Math.max(620, Math.min(860, winWidth * 0.62)),
+        )
+      : isResume
+        ? Math.min(
+            workArea.width,
+            mobile
+              ? winWidth
+              : Math.max(600, Math.min(780, winWidth * 0.6)),
+          )
+        : mobile
+          ? winWidth * 0.9
+          : Math.min(520, Math.max(320, winWidth * 0.34), workArea.width);
+
+  const height = isAbout
+    ? Math.min(workArea.height, width / (2700 / 1540) + chromeHeight)
+    : isProjects
+      ? Math.min(
+          workArea.height,
+          mobile ? winHeight * 0.72 : Math.max(360, Math.min(440, winHeight * 0.5)),
+        )
+      : isResume
+        ? Math.min(
+            workArea.height,
+            mobile ? winHeight * 0.75 : Math.max(480, winHeight * 0.78),
+          )
+        : mobile
+          ? winHeight * 0.7
+          : Math.min(360, Math.max(240, winHeight * 0.3), workArea.height);
+
+  const { position, size } = clampDesktopWindow(
+    {
+      x:
+        isAbout || isResume || isProjects
+          ? (winWidth - width) / 2
+          : mobile
+            ? (winWidth - width) / 2
+            : winWidth * 0.28,
+      y:
+        isAbout || isResume || isProjects
+          ? (winHeight - height) / 2
+          : mobile
+            ? (winHeight - height) / 2
+            : winHeight * 0.2,
+    },
+    { width, height },
+  );
+
+  return {
+    id,
+    title,
+    component:
+      title === 'Contact'
+        ? 'Contact'
+        : title === 'Resume'
+          ? 'Resume'
+          : title === 'Projects'
+            ? 'Projects'
+            : 'Folder',
+    position,
+    size,
+    innerWidth: winWidth,
+    innerHeight: winHeight,
+  };
+}
+
+function buildProjectDetailWindow(project: PortfolioProject): AppWindow {
+  const { width: winWidth, height: winHeight } = getDesktopViewport();
+  const fullPosition = { x: 0, y: 32 };
+  const fullSize = { width: winWidth, height: Math.max(200, winHeight - 32) };
+
+  return {
+    id: 'project-detail',
+    title: `Projects — ${project.title}`,
+    component: 'Projects',
+    projectSlug: project.slug,
+    initialMaximized: true,
+    position: fullPosition,
+    size: fullSize,
+    innerWidth: winWidth,
+    innerHeight: winHeight,
+  };
+}
+
+const Desktop = () => {
   const [openWindows, setOpenWindows] = useState<AppWindow[]>([]);
+  const [focusStack, setFocusStack] = useState<string[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
   const [desktopChromeReady, setDesktopChromeReady] = useState(false);
   const [desktopBootReady, setDesktopBootReady] = useState(false);
+
   const desktopRef = useRef<HTMLDivElement>(null);
   const openedHomeRef = useRef(false);
   const preloadPromisesRef = useRef(new Map<string, Promise<void>>());
+  const openWindowsRef = useRef<AppWindow[]>([]);
+  const focusStackRef = useRef<string[]>([]);
+  const activeWindowIdRef = useRef<string | null>(null);
 
-  const preloadImages = (group: string, sources: string[]) => {
+  const commitWindowState = useCallback(
+    (
+      nextWindows: AppWindow[],
+      nextStack: string[],
+      nextActiveId: string | null,
+    ) => {
+      openWindowsRef.current = nextWindows;
+      focusStackRef.current = nextStack;
+      activeWindowIdRef.current = nextActiveId;
+      setOpenWindows(nextWindows);
+      setFocusStack(nextStack);
+      setActiveWindowId(nextActiveId);
+    },
+    [],
+  );
+
+  const preloadImages = useCallback((group: string, sources: string[]) => {
     const existingPreload = preloadPromisesRef.current.get(group);
     if (existingPreload) return existingPreload;
 
@@ -108,288 +334,240 @@ const Desktop = () => {
 
     preloadPromisesRef.current.set(group, preload);
     return preload;
-  };
+  }, []);
 
-  const closeWindow = (id: string) => {
-    setOpenWindows((prev) => prev.filter((window) => window.id !== id));
+  const focusWindow = useCallback(
+    (id: string, historyMode: HistorySyncMode = 'replace') => {
+      const targetWindow = openWindowsRef.current.find((w) => w.id === id);
+      if (!targetWindow) return;
 
-    if (activeWindowId === id && openWindows.length > 1) {
-      const remainingWindows = openWindows.filter((window) => window.id !== id);
-      setActiveWindowId(remainingWindows[remainingWindows.length - 1].id);
-    } else if (openWindows.length <= 1) {
-      setActiveWindowId(null);
-    }
-  };
+      const nextStack = [
+        ...focusStackRef.current.filter((item) => item !== id),
+        id,
+      ];
+      commitWindowState(openWindowsRef.current, nextStack, id);
 
-  const setActiveWindow = (id: string) => {
-    setActiveWindowId(id);
-  };
+      const route = resolveRouteForWindow(targetWindow);
+      syncBrowserUrl(route.path, route.documentTitle, historyMode);
+    },
+    [commitWindowState],
+  );
+
+  const closeWindow = useCallback(
+    (id: string, historyMode: HistorySyncMode = 'replace') => {
+      const nextWindows = openWindowsRef.current.filter((w) => w.id !== id);
+      const nextStack = focusStackRef.current.filter((item) => item !== id);
+
+      let nextActiveId = activeWindowIdRef.current;
+      if (nextActiveId === id) {
+        nextActiveId =
+          nextStack.length > 0 ? nextStack[nextStack.length - 1] : null;
+      }
+
+      commitWindowState(nextWindows, nextStack, nextActiveId);
+
+      if (nextActiveId) {
+        const nextActiveWindow = nextWindows.find((w) => w.id === nextActiveId);
+        if (nextActiveWindow) {
+          const route = resolveRouteForWindow(nextActiveWindow);
+          syncBrowserUrl(route.path, route.documentTitle, historyMode);
+          return;
+        }
+      }
+
+      syncBrowserUrl('/', formatDocumentTitle(), historyMode);
+    },
+    [commitWindowState],
+  );
 
   const handleDesktopClick = (e: React.MouseEvent) => {
     if (e.target === desktopRef.current) {
-      setActiveWindowId(null);
+      commitWindowState(openWindowsRef.current, focusStackRef.current, null);
+      syncBrowserUrl('/', formatDocumentTitle(), 'replace');
     }
   };
 
-  const handleLaunchApp = (appConfig: AppConfig) => {
-    const existingWindow = openWindows.find((w) => w.id === appConfig.id);
-    if (existingWindow) {
-      setActiveWindowId(appConfig.id);
-      return;
-    }
+  const openOrFocusAppWindow = useCallback(
+    (app: AppWindow, historyMode: HistorySyncMode) => {
+      const exists = openWindowsRef.current.some((w) => w.id === app.id);
+      const nextWindows = exists
+        ? openWindowsRef.current.map((w) => (w.id === app.id ? app : w))
+        : [...openWindowsRef.current, app];
+      const nextStack = [
+        ...focusStackRef.current.filter((item) => item !== app.id),
+        app.id,
+      ];
 
-    const { width: winWidth, height: winHeight } = getDesktopViewport();
-    const isMobile = isCompactDesktopViewport();
+      commitWindowState(nextWindows, nextStack, app.id);
+      const route = resolveRouteForWindow(app);
+      syncBrowserUrl(route.path, route.documentTitle, historyMode);
+    },
+    [commitWindowState],
+  );
 
-    const workArea = getDesktopWorkArea();
-    const width = Math.min(isMobile ? winWidth * 0.9 : 700, workArea.width);
-    const height = Math.min(isMobile ? winHeight * 0.7 : 500, workArea.height);
-
-    const { position, size } = clampDesktopWindow(
-      {
-        x: (winWidth - width) / 2,
-        y: (winHeight - height) / 2,
-      },
-      { width, height },
-    );
-
-    const newApp: AppWindow = {
-      id: appConfig.id,
-      title: appConfig.name,
-      component: appConfig.component,
-      position,
-      size,
-      innerWidth: winWidth,
-      innerHeight: winHeight,
-    };
-
-    openApp(newApp);
-  };
-
-  const openApp = (app: AppWindow) => {
-    setOpenWindows((prev) => [...prev, app]);
-    setActiveWindowId(app.id);
-  };
-
-  const handleOpenFolder = async (title: string, id: string) => {
-    const existingWindow = openWindows.find((w) => w.id === id);
-    if (existingWindow) {
-      setActiveWindowId(id);
-      return;
-    }
-
-    if (title === 'About') void preloadImages('about', aboutImages);
-
-    const { width: winWidth, height: winHeight } = getDesktopViewport();
-    const mobile = isCompactDesktopViewport();
-    const isAbout = title === 'About';
-    const isResume = title === 'Resume';
-    const isProjects = title === 'Projects';
-    const workArea = getDesktopWorkArea();
-    const chromeHeight = 28;
-    const sideMargin = mobile ? 8 : 16;
-    const width = isAbout
-      ? (() => {
-          const maxWindowWidth = Math.min(
-            workArea.width,
-            Math.max(320, winWidth - sideMargin * 2),
-          );
-
-          return Math.min(maxWindowWidth, Math.max(520, winWidth * 0.72));
-        })()
-      : isProjects
-        ? Math.min(
-            workArea.width,
-            mobile
-              ? winWidth * 0.94
-              : Math.max(620, Math.min(860, winWidth * 0.62)),
-          )
-      : isResume
-        ? Math.min(
-            workArea.width,
-            mobile
-              ? winWidth
-              : Math.max(600, Math.min(780, winWidth * 0.6)),
-          )
-      : mobile
-        ? winWidth * 0.9
-        : Math.min(520, Math.max(320, winWidth * 0.34), workArea.width);
-    const height = isAbout
-      ? Math.min(workArea.height, width / (2700 / 1540) + chromeHeight)
-      : isProjects
-        ? Math.min(
-            workArea.height,
-            mobile ? winHeight * 0.72 : Math.max(360, Math.min(440, winHeight * 0.5)),
-          )
-      : isResume
-        ? Math.min(
-            workArea.height,
-            mobile ? winHeight * 0.75 : Math.max(480, winHeight * 0.78),
-          )
-      : mobile
-        ? winHeight * 0.7
-        : Math.min(360, Math.max(240, winHeight * 0.3), workArea.height);
-    const { position, size } = clampDesktopWindow(
-      {
-        x:
-          isAbout || isResume || isProjects
-          ? (winWidth - width) / 2
-          : mobile
-            ? (winWidth - width) / 2
-            : winWidth * 0.28,
-        y:
-          isAbout || isResume || isProjects
-          ? (winHeight - height) / 2
-          : mobile
-            ? (winHeight - height) / 2
-            : winHeight * 0.2,
-      },
-      { width, height },
-    );
-
-    openApp({
-      id,
-      title,
-      component:
-        title === 'Contact'
-          ? 'Contact'
-          : title === 'Resume'
-            ? 'Resume'
-            : title === 'Projects'
-              ? 'Projects'
-              : 'Folder',
-      position,
-      size,
-      innerWidth: winWidth,
-      innerHeight: winHeight,
-    });
-  };
-
-  const handleOpenProjectDetail = (project: PortfolioProject) => {
-    const windowId = 'project-detail';
-    const { width: winWidth, height: winHeight } = getDesktopViewport();
-    const fullPosition = { x: 0, y: 32 };
-    const fullSize = { width: winWidth, height: Math.max(200, winHeight - 32) };
-
-    setOpenWindows((prev) => {
-      const existing = prev.find((w) => w.id === windowId);
-      const nextWindow: AppWindow = {
-        id: windowId,
-        title: `Projects — ${project.title}`,
-        component: 'Projects',
-        projectSlug: project.slug,
-        initialMaximized: true,
-        position: fullPosition,
-        size: fullSize,
-        innerWidth: winWidth,
-        innerHeight: winHeight,
-      };
-
-      if (existing) {
-        return prev.map((w) => (w.id === windowId ? nextWindow : w));
+  const handleLaunchApp = useCallback(
+    (appConfig: AppConfig) => {
+      const existingWindow = openWindowsRef.current.find(
+        (w) => w.id === appConfig.id,
+      );
+      if (existingWindow) {
+        focusWindow(appConfig.id, 'replace');
+        return;
       }
-      return [...prev, nextWindow];
-    });
 
-    setActiveWindowId(windowId);
-  };
+      const { width: winWidth, height: winHeight } = getDesktopViewport();
+      const isMobile = isCompactDesktopViewport();
+      const workArea = getDesktopWorkArea();
+      const width = Math.min(isMobile ? winWidth * 0.9 : 700, workArea.width);
+      const height = Math.min(
+        isMobile ? winHeight * 0.7 : 500,
+        workArea.height,
+      );
 
-  const handleBackToProjectsShelf = () => {
-    closeWindow('project-detail');
-    const shelfWindow = openWindows.find((w) => w.id === 'folder-1');
-    if (shelfWindow) {
-      setActiveWindowId('folder-1');
-    } else {
-      void handleOpenFolder('Projects', 'folder-1');
-    }
-  };
+      const { position, size } = clampDesktopWindow(
+        {
+          x: (winWidth - width) / 2,
+          y: (winHeight - height) / 2,
+        },
+        { width, height },
+      );
+
+      openOrFocusAppWindow(
+        {
+          id: appConfig.id,
+          title: appConfig.name,
+          component: appConfig.component,
+          position,
+          size,
+          innerWidth: winWidth,
+          innerHeight: winHeight,
+        },
+        'replace',
+      );
+    },
+    [focusWindow, openOrFocusAppWindow],
+  );
+
+  const handleOpenFolder = useCallback(
+    (title: string, id: string, historyMode: HistorySyncMode = 'push') => {
+      const existingWindow = openWindowsRef.current.find((w) => w.id === id);
+      if (existingWindow) {
+        focusWindow(id, historyMode);
+        return;
+      }
+
+      if (title === 'About') void preloadImages('about', aboutImages);
+
+      const folderWindow = buildFolderWindow(title, id);
+      openOrFocusAppWindow(folderWindow, historyMode);
+    },
+    [focusWindow, openOrFocusAppWindow, preloadImages],
+  );
+
+  const handleOpenProjectDetail = useCallback(
+    (project: PortfolioProject, historyMode: HistorySyncMode = 'push') => {
+      const nextWindow = buildProjectDetailWindow(project);
+      openOrFocusAppWindow(nextWindow, historyMode);
+    },
+    [openOrFocusAppWindow],
+  );
+
+  const handleBackToProjectsShelf = useCallback(() => {
+    const withoutDetail = openWindowsRef.current.filter(
+      (w) => w.id !== 'project-detail',
+    );
+    const stackWithoutDetail = focusStackRef.current.filter(
+      (id) => id !== 'project-detail',
+    );
+    const shelfWindow =
+      withoutDetail.find((w) => w.id === 'folder-1') ??
+      buildFolderWindow('Projects', 'folder-1');
+
+    const nextWindows = withoutDetail.some((w) => w.id === 'folder-1')
+      ? withoutDetail
+      : [...withoutDetail, shelfWindow];
+    const nextStack = [
+      ...stackWithoutDetail.filter((id) => id !== 'folder-1'),
+      'folder-1',
+    ];
+
+    commitWindowState(nextWindows, nextStack, 'folder-1');
+    syncBrowserUrl('/projects', formatDocumentTitle('Projects'), 'push');
+  }, [commitWindowState]);
+
+  const handleNavigateHome = useCallback(() => {
+    const withoutDetail = openWindowsRef.current.filter(
+      (w) => w.id !== 'project-detail',
+    );
+    const stackWithoutDetail = focusStackRef.current.filter(
+      (id) => id !== 'project-detail',
+    );
+    const existingHome = withoutDetail.find((w) => w.id === 'home');
+    const homeWindow = existingHome ?? buildBaseDesktopWindows().home;
+
+    const nextWindows = existingHome
+      ? withoutDetail
+      : [...withoutDetail, homeWindow];
+    const nextStack = [
+      ...stackWithoutDetail.filter((id) => id !== 'home'),
+      'home',
+    ];
+
+    commitWindowState(nextWindows, nextStack, 'home');
+    syncBrowserUrl('/', formatDocumentTitle(), 'push');
+  }, [commitWindowState]);
 
   useEffect(() => {
     let cancelled = false;
 
     const bootDesktop = async () => {
+      const initialRoute = resolveDesktopRoute(window.location.pathname);
+      const isDeepLink = Boolean(initialRoute && initialRoute.kind !== 'home');
+
+      if (initialRoute?.kind === 'about') {
+        void preloadImages('about', aboutImages);
+      }
+
       await Promise.all([
         preloadImages('boot', bootImages),
-        new Promise<void>((resolve) => window.setTimeout(resolve, 650)),
+        new Promise<void>((resolve) =>
+          window.setTimeout(resolve, isDeepLink ? 120 : 650),
+        ),
       ]);
 
       if (cancelled || openedHomeRef.current) return;
       openedHomeRef.current = true;
 
-      const { width: winWidth, height: winHeight } = getDesktopViewport();
-      const mobile = isCompactDesktopViewport();
-      const workArea = getDesktopWorkArea();
-      const aspectRatio = 2700 / 1539;
-      const gardenAspectRatio = 1175 / 940;
-      const chromeHeight = 28;
-      const maxWindowWidth = Math.max(320, winWidth - (mobile ? 16 : 200));
-      const maxWindowHeight = Math.max(220, workArea.height);
-      const maxContentWidth = maxWindowWidth;
-      const maxContentHeight = maxWindowHeight - chromeHeight;
-      const homeMaxContentHeight = maxContentHeight * (mobile ? 0.9 : 0.95);
-      const width = Math.min(
-        maxContentWidth,
-        homeMaxContentHeight * aspectRatio,
-      );
-      const height = width / aspectRatio + chromeHeight;
-      const gardenMaxContentHeight = Math.max(
-        260,
-        (workArea.height - chromeHeight) * (mobile ? 1.2 : 1.1),
-      );
-      const gardenContentWidth = Math.min(
-        width * (mobile ? 0.7 : 0.65),
-        gardenMaxContentHeight * gardenAspectRatio,
-      );
-      const gardenSize = {
-        width: gardenContentWidth,
-        height: gardenContentWidth / gardenAspectRatio + chromeHeight,
-      };
-      const homeWindow = clampDesktopWindow(
-        {
-          x: mobile ? (winWidth - width) / 2 : winWidth - width - 24,
-          y: mobile ? 40 : (winHeight - height) / 2.5,
-        },
-        { width, height },
-      );
-      const homeLift = Math.min(height * 0.1, mobile ? 40 : 72);
-      const { position, size } = clampDesktopWindow(
-        {
-          x: homeWindow.position.x,
-          y: homeWindow.position.y - homeLift,
-        },
-        homeWindow.size,
-      );
-      const gardenOffset = {
-        x: Math.min(width * 0.1, mobile ? 50 : 150),
-        y: Math.min(height * 0.74, mobile ? 184 : 324),
-      };
-      const gardenWindow = clampDesktopWindow(
-        {
-          x: position.x - gardenOffset.x,
-          y: position.y + gardenOffset.y,
-        },
-        gardenSize,
-      );
+      const { garden, home } = buildBaseDesktopWindows();
+      const initialWindows: AppWindow[] = [garden, home];
+      const initialStack: string[] = ['garden', 'home'];
+      let initialActiveId = 'home';
 
-      openApp({
-        id: 'garden',
-        title: 'Garden',
-        component: 'Garden',
-        position: gardenWindow.position,
-        size: gardenWindow.size,
-        innerWidth: winWidth,
-        innerHeight: winHeight,
-      });
+      if (initialRoute) {
+        if (initialRoute.kind === 'project-detail' && initialRoute.project) {
+          const detailWindow = buildProjectDetailWindow(initialRoute.project);
+          initialWindows.push(detailWindow);
+          initialStack.push(detailWindow.id);
+          initialActiveId = detailWindow.id;
+        } else if (
+          initialRoute.kind === 'projects' ||
+          initialRoute.kind === 'about' ||
+          initialRoute.kind === 'resume' ||
+          initialRoute.kind === 'contact'
+        ) {
+          const folderWindow = buildFolderWindow(
+            initialRoute.title,
+            initialRoute.windowId,
+          );
+          initialWindows.push(folderWindow);
+          initialStack.push(folderWindow.id);
+          initialActiveId = folderWindow.id;
+        }
 
-      openApp({
-        id: 'home',
-        title: 'Home',
-        component: 'Home',
-        position,
-        size,
-        innerWidth: winWidth,
-        innerHeight: winHeight,
-      });
+        document.title = initialRoute.documentTitle;
+      }
+
+      commitWindowState(initialWindows, initialStack, initialActiveId);
 
       window.requestAnimationFrame(() => {
         if (!cancelled) {
@@ -402,12 +580,78 @@ const Desktop = () => {
       });
     };
 
-    bootDesktop();
+    void bootDesktop();
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [commitWindowState, preloadImages]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = resolveDesktopRoute(window.location.pathname);
+
+      if (!route || route.kind === 'home') {
+        const withoutDetail = openWindowsRef.current.filter(
+          (w) => w.id !== 'project-detail',
+        );
+        const stackWithoutDetail = focusStackRef.current.filter(
+          (id) => id !== 'project-detail',
+        );
+        const hasHome = withoutDetail.some((w) => w.id === 'home');
+        const nextActiveId = hasHome
+          ? 'home'
+          : stackWithoutDetail.length > 0
+            ? stackWithoutDetail[stackWithoutDetail.length - 1]
+            : null;
+        const nextStack = hasHome
+          ? [...stackWithoutDetail.filter((id) => id !== 'home'), 'home']
+          : stackWithoutDetail;
+
+        commitWindowState(withoutDetail, nextStack, nextActiveId);
+        document.title = formatDocumentTitle();
+        return;
+      }
+
+      if (route.kind === 'project-detail' && route.project) {
+        handleOpenProjectDetail(route.project, 'none');
+        document.title = route.documentTitle;
+        return;
+      }
+
+      // Close maximized project detail when navigating back to a folder route
+      if (openWindowsRef.current.some((w) => w.id === 'project-detail')) {
+        const withoutDetail = openWindowsRef.current.filter(
+          (w) => w.id !== 'project-detail',
+        );
+        const stackWithoutDetail = focusStackRef.current.filter(
+          (id) => id !== 'project-detail',
+        );
+        commitWindowState(
+          withoutDetail,
+          stackWithoutDetail,
+          activeWindowIdRef.current === 'project-detail'
+            ? null
+            : activeWindowIdRef.current,
+        );
+      }
+
+      handleOpenFolder(route.title, route.windowId, 'none');
+      document.title = route.documentTitle;
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [commitWindowState, handleOpenFolder, handleOpenProjectDetail]);
+
+  const getWindowZIndex = (win: AppWindow): number => {
+    const isActive = activeWindowId === win.id;
+    if (win.projectSlug) {
+      return isActive ? 40 : 30;
+    }
+    const stackIndex = focusStack.indexOf(win.id);
+    return Math.min(19, Math.max(1, stackIndex + 1));
+  };
 
   return (
     <main className="desktop-orientation-frame desktop-viewport bg-gray-50">
@@ -421,19 +665,22 @@ const Desktop = () => {
           className="relative h-full w-full overflow-hidden"
           onClick={handleDesktopClick}
         >
-          <Navbar />
+          <Navbar onNavigateHome={handleNavigateHome} />
 
           <div
             className={`desktop-folders-grid desktop-chrome-reveal desktop-folders-reveal absolute inset-0 hidden pt-8 pb-20 md:block ${
               desktopChromeReady ? 'is-ready' : ''
             }`}
           >
-            {folderIcons.map((folder) => (
-              <button
+            {DESKTOP_FOLDER_ROUTES.map((folder) => (
+              <a
                 key={folder.id}
+                href={folder.href}
                 className="desktop-folder-icon absolute pointer-events-auto flex flex-col items-center gap-1 text-xs text-black drop-shadow-sm transition-all duration-300 hover:scale-105"
                 style={{ left: folder.x, top: folder.y }}
                 onClick={(e) => {
+                  if (!isPlainLeftClick(e)) return;
+                  e.preventDefault();
                   e.stopPropagation();
                   handleOpenFolder(folder.title, folder.id);
                 }}
@@ -449,20 +696,23 @@ const Desktop = () => {
                 <span className="desktop-folder-icon-label">
                   {folder.title}
                 </span>
-              </button>
+              </a>
             ))}
           </div>
 
           <div className="absolute inset-0 pt-8 pb-20 pointer-events-none">
-            {openWindows.map((window) => (
-              <div key={window.id} className="pointer-events-auto">
+            {openWindows.map((win) => (
+              <div key={win.id} className="pointer-events-auto">
                 <Window
-                  window={window}
-                  isActive={activeWindowId === window.id}
-                  onClose={() => closeWindow(window.id)}
-                  onFocus={() => setActiveWindow(window.id)}
-                  onOpenFolder={handleOpenFolder}
-                  onSelectProject={handleOpenProjectDetail}
+                  window={win}
+                  isActive={activeWindowId === win.id}
+                  zIndex={getWindowZIndex(win)}
+                  onClose={() => closeWindow(win.id)}
+                  onFocus={() => focusWindow(win.id, 'replace')}
+                  onOpenFolder={(title, id) => handleOpenFolder(title, id)}
+                  onSelectProject={(project) =>
+                    handleOpenProjectDetail(project)
+                  }
                   onBackToShelf={handleBackToProjectsShelf}
                 />
               </div>

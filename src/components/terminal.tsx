@@ -120,9 +120,13 @@ export default function Terminal({
         break;
 
       case 'about':
-      case 'contact':
         onOpenFolder?.('About', 'folder-2');
         setHistory((prev) => [...prev, 'Opening About...', '']);
+        break;
+
+      case 'contact':
+        onOpenFolder?.('Contact', 'folder-4');
+        setHistory((prev) => [...prev, 'Opening Contact...', '']);
         break;
 
       default:
