@@ -1,13 +1,17 @@
 import path from 'path';
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob';
 import { buildConfig } from 'payload';
 import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 
+import { FinderPhotos } from './collections/FinderPhotos';
 import { Media } from './collections/Media';
-import { AccessEvents } from './collections/AccessEvents';
-import { Users } from './collections/Users';
 import { Projects } from './collections/Projects';
-import { SiteContent } from './globals/SiteContent';
+import { Users } from './collections/Users';
+import { AboutContent } from './globals/AboutContent';
+import { ContactAndSeo } from './globals/ContactAndSeo';
+import { DesktopSettings } from './globals/DesktopSettings';
+import { ResumeContent } from './globals/ResumeContent';
 import { getPayloadDatabaseAdapter } from './lib/payload-db';
 
 const filename = fileURLToPath(import.meta.url);
@@ -15,6 +19,8 @@ const dirname = path.dirname(filename);
 const payloadSecret =
   process.env.PAYLOAD_SECRET ||
   (process.env.NODE_ENV === 'production' ? '' : 'dev-payload-secret');
+
+const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
 
 export default buildConfig({
   admin: {
@@ -27,8 +33,18 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, AccessEvents, Projects],
-  globals: [SiteContent],
+  collections: [Users, Media, Projects, FinderPhotos],
+  globals: [DesktopSettings, AboutContent, ResumeContent, ContactAndSeo],
+  plugins: [
+    vercelBlobStorage({
+      enabled: Boolean(blobToken),
+      collections: {
+        media: true,
+      },
+      token: blobToken || '',
+      clientUploads: true,
+    }),
+  ],
   db: getPayloadDatabaseAdapter(),
   secret: payloadSecret,
   typescript: {

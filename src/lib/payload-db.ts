@@ -1,33 +1,15 @@
-import { sqliteAdapter } from '@payloadcms/db-sqlite';
-
-type DatabaseProvider = 'sqlite';
-
-function getDatabaseProvider(): DatabaseProvider {
-  const provider = (process.env.DATABASE_PROVIDER || 'sqlite').toLowerCase();
-
-  if (provider !== 'sqlite') {
-    throw new Error(
-      `Unsupported DATABASE_PROVIDER "${provider}". Install and wire a matching adapter before using it.`,
-    );
-  }
-
-  return provider;
-}
+import { postgresAdapter } from '@payloadcms/db-postgres';
 
 export function getPayloadDatabaseAdapter() {
-  const provider = getDatabaseProvider();
+  const connectionString =
+    process.env.DATABASE_URL || process.env.POSTGRES_URL || '';
 
-  if (provider === 'sqlite') {
-    const url = process.env.DATABASE_URL || 'file:./temp/payload.db';
-    const authToken = process.env.DATABASE_AUTH_TOKEN;
-
-    return sqliteAdapter({
-      client: {
-        url,
-        ...(authToken ? { authToken } : {}),
-      },
-    });
-  }
-
-  throw new Error(`Unhandled DATABASE_PROVIDER "${provider}".`);
+  return postgresAdapter({
+    pool: {
+      connectionString,
+    },
+    push:
+      process.env.NODE_ENV !== 'production' ||
+      process.env.PAYLOAD_DB_PUSH === 'true',
+  });
 }
