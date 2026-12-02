@@ -1,13 +1,17 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
+import {
+  GOOGLE_OAUTH_STATE_COOKIE,
+  resolveGoogleRedirectUri,
+} from '@/lib/google-auth';
 
-export async function GET() {
+export async function GET(request: Request) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+  const redirectUri = resolveGoogleRedirectUri(request.url);
 
-  if (!clientId || !redirectUri) {
+  if (!clientId) {
     return NextResponse.json(
-      { error: 'Missing Google OAuth configuration.' },
+      { error: 'Missing GOOGLE_CLIENT_ID configuration.' },
       { status: 500 },
     );
   }
@@ -15,7 +19,7 @@ export async function GET() {
   const state = crypto.randomUUID();
   const cookieStore = await cookies();
 
-  cookieStore.set('payload_google_oauth_state', state, {
+  cookieStore.set(GOOGLE_OAUTH_STATE_COOKIE, state, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

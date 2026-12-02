@@ -1,7 +1,11 @@
+import crypto from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import type { AuthStrategy } from 'payload';
+import type { AuthStrategy, Payload } from 'payload';
+import { isSuperAdminEmail } from '@/lib/allowlist';
 
-const allowedEmail = 'sofiahernandes.dev@gmail.com';
+export const GOOGLE_ID_TOKEN_COOKIE = 'payload_google_id_token';
+export const GOOGLE_OAUTH_STATE_COOKIE = 'payload_google_oauth_state';
+
 const issuer = 'https://accounts.google.com';
 const jwks = createRemoteJWKSet(
   new URL('https://www.googleapis.com/oauth2/v3/certs'),
@@ -17,17 +21,81 @@ function getGoogleClientId() {
   return clientId;
 }
 
+export function resolveGoogleRedirectUri(requestUrl?: string): string {
+  if (process.env.GOOGLE_REDIRECT_URI) {
+    return process.env.GOOGLE_REDIRECT_URI;
+  }
+
+  if (requestUrl) {
+    return new URL('/auth/google/callback', requestUrl).toString();
+  }
+
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  ).replace(/\/+$/, '');
+  return `${siteUrl}/auth/google/callback`;
+}
+
 export async function verifyGoogleIdToken(idToken: string) {
   const { payload } = await jwtVerify(idToken, jwks, {
     issuer,
     audience: getGoogleClientId(),
   });
 
-  if (String(payload.email || '').toLowerCase() !== allowedEmail) {
-    throw new Error('Acesso proibido');
+  const email = String(payload.email || '')
+    .trim()
+    .toLowerCase();
+
+  if (!email || payload.email_verified === false) {
+    throw new Error('Unverified Google email.');
   }
 
-  return payload;
+  return {
+    email,
+    name: typeof payload.name === 'string' ? payload.name : '',
+    claims: payload,
+  };
+}
+
+export async function findOrProvisionGoogleUser({
+  payload,
+  email,
+  name,
+}: {
+  payload: Payload;
+  email: string;
+  name?: string;
+}) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = await payload.find({
+    collection: 'users',
+    where: {
+      email: {
+        equals: normalizedEmail,
+      },
+    },
+    limit: 1,
+    overrideAccess: true,
+  });
+
+  if (existing.docs[0]) {
+    return existing.docs[0];
+  }
+
+  if (!isSuperAdminEmail(normalizedEmail)) {
+    return null;
+  }
+
+  return payload.create({
+    collection: 'users',
+    data: {
+      email: normalizedEmail,
+      name: name || 'Sofia Botechia Hernandes',
+      role: 'super-admin',
+      password: crypto.randomBytes(32).toString('hex'),
+    },
+    overrideAccess: true,
+  });
 }
 
 export const googleAuthStrategy: AuthStrategy = {
@@ -42,30 +110,26 @@ export const googleAuthStrategy: AuthStrategy = {
       return { user: null };
     }
 
-    const idToken = decodeURIComponent(match[1]);
-    const claims = await verifyGoogleIdToken(idToken);
+    try {
+      const idToken = decodeURIComponent(match[1]);
+      const verified = await verifyGoogleIdToken(idToken);
+      const user = await findOrProvisionGoogleUser({
+        payload,
+        email: verified.email,
+        name: verified.name,
+      });
 
-    const email = String(claims.email || '').toLowerCase();
-
-    const result = await payload.find({
-      collection: 'users',
-      where: {
-        email: {
-          equals: email,
-        },
-      },
-      limit: 1,
-    });
-
-    const user = result.docs[0];
-
-    return {
-      user: user
-        ? {
-            ...user,
-            _strategy: 'google',
-          }
-        : null,
-    };
+      return {
+        user: user
+          ? {
+              ...user,
+              collection: 'users',
+              _strategy: 'google',
+            }
+          : null,
+      };
+    } catch {
+      return { user: null };
+    }
   },
 };

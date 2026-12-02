@@ -69,8 +69,8 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
-    'access-events': AccessEvent;
     projects: Project;
+    'finder-photos': FinderPhoto;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,25 +80,28 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    'access-events': AccessEventsSelect<false> | AccessEventsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    'finder-photos': FinderPhotosSelect<false> | FinderPhotosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents':
-      PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
-    'payload-preferences':
-      PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
-    'payload-migrations':
-      PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
+    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
+    'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
+    'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
     defaultIDType: number;
   };
   fallbackLocale: null;
   globals: {
-    'site-content': SiteContent;
+    'desktop-settings': DesktopSetting;
+    'about-content': AboutContent;
+    'resume-content': ResumeContent;
+    'contact-and-seo': ContactAndSeo;
   };
   globalsSelect: {
-    'site-content': SiteContentSelect<false> | SiteContentSelect<true>;
+    'desktop-settings': DesktopSettingsSelect<false> | DesktopSettingsSelect<true>;
+    'about-content': AboutContentSelect<false> | AboutContentSelect<true>;
+    'resume-content': ResumeContentSelect<false> | ResumeContentSelect<true>;
+    'contact-and-seo': ContactAndSeoSelect<false> | ContactAndSeoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -135,6 +138,10 @@ export interface UserAuthOperations {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Super Admins can manage users and all content. Admins can manage all site content.
+   */
+  role: 'super-admin' | 'admin';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -160,7 +167,13 @@ export interface User {
  */
 export interface Media {
   id: number;
-  alt?: string | null;
+  alt: string;
+  caption?: string | null;
+  category?: ('desktop' | 'about' | 'clothes' | 'finder' | 'projects' | 'resume' | 'seo' | 'icons' | 'other') | null;
+  /**
+   * Internal key used by the seed script to prevent duplicate uploads.
+   */
+  seedKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -175,33 +188,98 @@ export interface Media {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "access-events".
- */
-export interface AccessEvent {
-  id: number;
-  anonymousUserId: string;
-  kind: string;
-  path?: string | null;
-  occurredAt: string;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "projects".
  */
 export interface Project {
   id: number;
   title: string;
-  description: string;
-  githubUrl?: string | null;
-  images?:
+  slug: string;
+  /**
+   * Lower numbers appear first on the Projects shelf.
+   */
+  order?: number | null;
+  published?: boolean | null;
+  headline?: string | null;
+  category: string;
+  year: string;
+  /**
+   * Vertical cover image shown on the Projects shelf (recommended 600×820).
+   */
+  coverImage?: (number | null) | Media;
+  links?:
     | {
-        src: string;
-        alt: string;
+        label: string;
+        href: string;
         id?: string | null;
       }[]
     | null;
+  summaryParagraphs: {
+    text: string;
+    id?: string | null;
+  }[];
+  tags?:
+    | {
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  credits?:
+    | {
+        label: string;
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  process: string;
+  sections?:
+    | (
+        | {
+            heading: string;
+            lead?: string | null;
+            paragraphs: {
+              text: string;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'textSection';
+          }
+        | {
+            columns?: ('1' | '2') | null;
+            caption?: string | null;
+            items: {
+              media: number | Media;
+              alt?: string | null;
+              caption?: string | null;
+              span?: ('full' | 'half') | null;
+              aspectRatio?: ('16/9' | '4/3' | 'auto') | null;
+              id?: string | null;
+            }[];
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'mediaGrid';
+          }
+      )[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "finder-photos".
+ */
+export interface FinderPhoto {
+  id: number;
+  label: string;
+  image: number | Media;
+  /**
+   * Optional override; falls back to the Media alt text.
+   */
+  alt?: string | null;
+  group?: ('old' | 'new' | 'featured') | null;
+  order?: number | null;
+  visible?: boolean | null;
+  seedKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -238,12 +316,12 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
-        relationTo: 'access-events';
-        value: number | AccessEvent;
-      } | null)
-    | ({
         relationTo: 'projects';
         value: number | Project;
+      } | null)
+    | ({
+        relationTo: 'finder-photos';
+        value: number | FinderPhoto;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -293,6 +371,7 @@ export interface PayloadMigration {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -316,6 +395,9 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  caption?: T;
+  category?: T;
+  seedKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -330,31 +412,95 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "access-events_select".
+ * via the `definition` "projects_select".
  */
-export interface AccessEventsSelect<T extends boolean = true> {
-  anonymousUserId?: T;
-  kind?: T;
-  path?: T;
-  occurredAt?: T;
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  order?: T;
+  published?: T;
+  headline?: T;
+  category?: T;
+  year?: T;
+  coverImage?: T;
+  links?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+        id?: T;
+      };
+  summaryParagraphs?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  tags?:
+    | T
+    | {
+        label?: T;
+        id?: T;
+      };
+  credits?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        id?: T;
+      };
+  process?: T;
+  sections?:
+    | T
+    | {
+        textSection?:
+          | T
+          | {
+              heading?: T;
+              lead?: T;
+              paragraphs?:
+                | T
+                | {
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        mediaGrid?:
+          | T
+          | {
+              columns?: T;
+              caption?: T;
+              items?:
+                | T
+                | {
+                    media?: T;
+                    alt?: T;
+                    caption?: T;
+                    span?: T;
+                    aspectRatio?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "projects_select".
+ * via the `definition` "finder-photos_select".
  */
-export interface ProjectsSelect<T extends boolean = true> {
-  title?: T;
-  description?: T;
-  githubUrl?: T;
-  images?:
-    | T
-    | {
-        src?: T;
-        alt?: T;
-        id?: T;
-      };
+export interface FinderPhotosSelect<T extends boolean = true> {
+  label?: T;
+  image?: T;
+  alt?: T;
+  group?: T;
+  order?: T;
+  visible?: T;
+  seedKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -400,139 +546,429 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-content".
+ * via the `definition` "desktop-settings".
  */
-export interface SiteContent {
+export interface DesktopSetting {
   id: number;
-  siteTitle: string;
-  hero: {
+  homeWindow: {
     title: string;
-    description: string;
-    socialLinks?:
+    image?: (number | null) | Media;
+    imageAlt?: string | null;
+    srHeading?: string | null;
+  };
+  gardenWindow: {
+    title: string;
+    image?: (number | null) | Media;
+    imageAlt?: string | null;
+  };
+  folderIcon?: (number | null) | Media;
+  folderLabels?: {
+    projects?: string | null;
+    about?: string | null;
+    resume?: string | null;
+    contact?: string | null;
+  };
+  projectsUi?: {
+    shelfTitle?: string | null;
+    capabilitiesLabel?: string | null;
+    processLabel?: string | null;
+    detailsLabel?: string | null;
+  };
+  navbar?: {
+    logo?: (number | null) | Media;
+    logoAlt?: string | null;
+    homeAriaLabel?: string | null;
+    menuItems?:
       | {
           label: string;
-          href: string;
-          icon: 'github' | 'linkedin' | 'instagram' | 'mail';
           id?: string | null;
         }[]
       | null;
   };
-  about: {
-    title: string;
-    introLeading: string;
-    introEmphasized: string;
-    introTrailing: string;
-    paragraphs?:
+  dockApps?:
+    | {
+        appId: string;
+        name: string;
+        icon?: (number | null) | Media;
+        actionType: 'window' | 'external';
+        windowComponent?: ('Finder' | 'Terminal') | null;
+        href?: string | null;
+        dividerBefore?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  terminal?: {
+    prompt?: string | null;
+    welcomeMessage?: string | null;
+    helpHeader?: string | null;
+    helpLines?:
       | {
           text: string;
           id?: string | null;
         }[]
       | null;
-    closing: string;
-  };
-  techStackTitle: string;
-  techStack?:
-    | {
-        category: string;
-        highlight?: boolean | null;
-        skills?:
-          | {
-              name: string;
-              link?: string | null;
-              id?: string | null;
-            }[]
-          | null;
-        id?: string | null;
-      }[]
-    | null;
-  contact: {
-    title: string;
-    fields: {
-      name: string;
-      email: string;
-      message: string;
-    };
-    submitIdle: string;
-    submitPending: string;
-    errorResponse: string;
-  };
-  footer: {
-    href: string;
-    text: string;
+    notFoundHint?: string | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "site-content_select".
+ * via the `definition` "about-content".
  */
-export interface SiteContentSelect<T extends boolean = true> {
-  siteTitle?: T;
-  hero?:
+export interface AboutContent {
+  id: number;
+  title: string;
+  paragraphs: {
+    text: string;
+    id?: string | null;
+  }[];
+  borderImage?: (number | null) | Media;
+  characterImage?: (number | null) | Media;
+  characterAlt?: string | null;
+  wardrobe?:
+    | {
+        label: string;
+        image: number | Media;
+        type: 'top' | 'bottom';
+        isDefault?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume-content".
+ */
+export interface ResumeContent {
+  id: number;
+  title: string;
+  summary: string;
+  displayFileName: string;
+  downloadButtonLabel?: string | null;
+  pdfFile?: (number | null) | Media;
+  experience?:
+    | {
+        company: string;
+        role: string;
+        period: string;
+        summary: string;
+        id?: string | null;
+      }[]
+    | null;
+  education: {
+    degree: string;
+    period: string;
+    honors?: string | null;
+    coursework?: string | null;
+  };
+  skills?:
+    | {
+        group: string;
+        items: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-and-seo".
+ */
+export interface ContactAndSeo {
+  id: number;
+  contactHeading: string;
+  phoneLabel?: string | null;
+  phoneDisplay?: string | null;
+  phoneSchema?: string | null;
+  emailLabel?: string | null;
+  email: string;
+  socialChannels?:
+    | {
+        label: string;
+        displayText: string;
+        href: string;
+        includeInJsonLd?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  siteName: string;
+  shortName: string;
+  title: string;
+  titleTemplate: string;
+  description: string;
+  locale?: string | null;
+  twitterCreator?: string | null;
+  ogImage?: (number | null) | Media;
+  ogImageAlt?: string | null;
+  keywords?:
+    | {
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  author: {
+    name: string;
+    alternateName?: string | null;
+    role: string;
+    givenName?: string | null;
+    additionalName?: string | null;
+    familyName?: string | null;
+    city?: string | null;
+    region?: string | null;
+    country?: string | null;
+    countryName?: string | null;
+    worksFor?: string | null;
+    languages?:
+      | {
+          name: string;
+          code: string;
+          proficiency?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+    knowsAbout?:
+      | {
+          topic: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  aboutDescription?: string | null;
+  projectsDescription?: string | null;
+  resumeDescription?: string | null;
+  contactDescription?: string | null;
+  notFound?: {
+    heading?: string | null;
+    description?: string | null;
+    ctaLabel?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "desktop-settings_select".
+ */
+export interface DesktopSettingsSelect<T extends boolean = true> {
+  homeWindow?:
     | T
     | {
         title?: T;
-        description?: T;
-        socialLinks?:
+        image?: T;
+        imageAlt?: T;
+        srHeading?: T;
+      };
+  gardenWindow?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        imageAlt?: T;
+      };
+  folderIcon?: T;
+  folderLabels?:
+    | T
+    | {
+        projects?: T;
+        about?: T;
+        resume?: T;
+        contact?: T;
+      };
+  projectsUi?:
+    | T
+    | {
+        shelfTitle?: T;
+        capabilitiesLabel?: T;
+        processLabel?: T;
+        detailsLabel?: T;
+      };
+  navbar?:
+    | T
+    | {
+        logo?: T;
+        logoAlt?: T;
+        homeAriaLabel?: T;
+        menuItems?:
           | T
           | {
               label?: T;
-              href?: T;
-              icon?: T;
               id?: T;
             };
       };
-  about?:
+  dockApps?:
     | T
     | {
-        title?: T;
-        introLeading?: T;
-        introEmphasized?: T;
-        introTrailing?: T;
-        paragraphs?:
+        appId?: T;
+        name?: T;
+        icon?: T;
+        actionType?: T;
+        windowComponent?: T;
+        href?: T;
+        dividerBefore?: T;
+        id?: T;
+      };
+  terminal?:
+    | T
+    | {
+        prompt?: T;
+        welcomeMessage?: T;
+        helpHeader?: T;
+        helpLines?:
           | T
           | {
               text?: T;
               id?: T;
             };
-        closing?: T;
+        notFoundHint?: T;
       };
-  techStackTitle?: T;
-  techStack?:
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about-content_select".
+ */
+export interface AboutContentSelect<T extends boolean = true> {
+  title?: T;
+  paragraphs?:
     | T
     | {
-        category?: T;
-        highlight?: T;
-        skills?:
-          | T
-          | {
-              name?: T;
-              link?: T;
-              id?: T;
-            };
+        text?: T;
         id?: T;
       };
-  contact?:
+  borderImage?: T;
+  characterImage?: T;
+  characterAlt?: T;
+  wardrobe?:
     | T
     | {
-        title?: T;
-        fields?:
+        label?: T;
+        image?: T;
+        type?: T;
+        isDefault?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resume-content_select".
+ */
+export interface ResumeContentSelect<T extends boolean = true> {
+  title?: T;
+  summary?: T;
+  displayFileName?: T;
+  downloadButtonLabel?: T;
+  pdfFile?: T;
+  experience?:
+    | T
+    | {
+        company?: T;
+        role?: T;
+        period?: T;
+        summary?: T;
+        id?: T;
+      };
+  education?:
+    | T
+    | {
+        degree?: T;
+        period?: T;
+        honors?: T;
+        coursework?: T;
+      };
+  skills?:
+    | T
+    | {
+        group?: T;
+        items?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-and-seo_select".
+ */
+export interface ContactAndSeoSelect<T extends boolean = true> {
+  contactHeading?: T;
+  phoneLabel?: T;
+  phoneDisplay?: T;
+  phoneSchema?: T;
+  emailLabel?: T;
+  email?: T;
+  socialChannels?:
+    | T
+    | {
+        label?: T;
+        displayText?: T;
+        href?: T;
+        includeInJsonLd?: T;
+        id?: T;
+      };
+  siteName?: T;
+  shortName?: T;
+  title?: T;
+  titleTemplate?: T;
+  description?: T;
+  locale?: T;
+  twitterCreator?: T;
+  ogImage?: T;
+  ogImageAlt?: T;
+  keywords?:
+    | T
+    | {
+        value?: T;
+        id?: T;
+      };
+  author?:
+    | T
+    | {
+        name?: T;
+        alternateName?: T;
+        role?: T;
+        givenName?: T;
+        additionalName?: T;
+        familyName?: T;
+        city?: T;
+        region?: T;
+        country?: T;
+        countryName?: T;
+        worksFor?: T;
+        languages?:
           | T
           | {
               name?: T;
-              email?: T;
-              message?: T;
+              code?: T;
+              proficiency?: T;
+              id?: T;
             };
-        submitIdle?: T;
-        submitPending?: T;
-        errorResponse?: T;
+        knowsAbout?:
+          | T
+          | {
+              topic?: T;
+              id?: T;
+            };
       };
-  footer?:
+  aboutDescription?: T;
+  projectsDescription?: T;
+  resumeDescription?: T;
+  contactDescription?: T;
+  notFound?:
     | T
     | {
-        href?: T;
-        text?: T;
+        heading?: T;
+        description?: T;
+        ctaLabel?: T;
       };
   updatedAt?: T;
   createdAt?: T;
@@ -555,6 +991,7 @@ export interface CollectionsWidget {
 export interface Auth {
   [k: string]: unknown;
 }
+
 
 declare module 'payload' {
   export interface GeneratedTypes extends Config {}
