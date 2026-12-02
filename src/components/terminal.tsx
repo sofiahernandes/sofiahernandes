@@ -1,16 +1,18 @@
 'use client';
 
 import type React from 'react';
-
 import { useState, useRef, useEffect } from 'react';
-
-const prompt = 'sofia.hernandes@macbook-pro ~ $';
+import { usePortfolioContent } from '@/components/portfolio-content-context';
 
 export default function Terminal({
   onOpenFolder,
 }: {
   onOpenFolder?: (title: string, id: string) => void;
 }) {
+  const { desktop } = usePortfolioContent();
+  const { terminal, folderLabels, dockApps } = desktop;
+  const prompt = terminal.prompt;
+
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
@@ -21,10 +23,10 @@ export default function Terminal({
   useEffect(() => {
     setHistory([
       'Last login: ' + new Date().toLocaleString(),
-      "Type 'help' to see available commands",
+      terminal.welcomeMessage,
       '',
     ]);
-  }, []);
+  }, [terminal.welcomeMessage]);
 
   useEffect(() => {
     if (terminalRef.current) {
@@ -76,14 +78,8 @@ export default function Terminal({
       case 'help':
         setHistory((prev) => [
           ...prev,
-          'Available commands:',
-          '  help:       Show this help message',
-          '  clear:      Clear the terminal',
-          '  ls:         List apps in the portfolio',
-          '  projects:   My projects library shelf',
-          '  about:      A little about me',
-          '  resume:     My exportable resume',
-          '  contact:    Contact information',
+          terminal.helpHeader,
+          ...terminal.helpLines,
           '',
         ]);
         break;
@@ -95,45 +91,56 @@ export default function Terminal({
       case 'ls':
         setHistory((prev) => [
           ...prev,
-          'Projects',
-          'About',
-          'Resume',
-          'Contact',
-          'Finder',
-          'Terminal',
-          'Email',
-          'LinkedIn',
-          'Instagram',
-          'GitHub',
+          folderLabels.projects,
+          folderLabels.about,
+          folderLabels.resume,
+          folderLabels.contact,
+          ...dockApps.map((app) => app.name),
           '',
         ]);
         break;
 
       case 'projects':
-        onOpenFolder?.('Projects', 'folder-1');
-        setHistory((prev) => [...prev, 'Opening Projects...', '']);
+        onOpenFolder?.(folderLabels.projects, 'folder-1');
+        setHistory((prev) => [
+          ...prev,
+          `Opening ${folderLabels.projects}...`,
+          '',
+        ]);
         break;
 
       case 'resume':
-        onOpenFolder?.('Resume', 'folder-3');
-        setHistory((prev) => [...prev, 'Opening Resume...', '']);
+        onOpenFolder?.(folderLabels.resume, 'folder-3');
+        setHistory((prev) => [
+          ...prev,
+          `Opening ${folderLabels.resume}...`,
+          '',
+        ]);
         break;
 
       case 'about':
-        onOpenFolder?.('About', 'folder-2');
-        setHistory((prev) => [...prev, 'Opening About...', '']);
+        onOpenFolder?.(folderLabels.about, 'folder-2');
+        setHistory((prev) => [
+          ...prev,
+          `Opening ${folderLabels.about}...`,
+          '',
+        ]);
         break;
 
       case 'contact':
-        onOpenFolder?.('Contact', 'folder-4');
-        setHistory((prev) => [...prev, 'Opening Contact...', '']);
+        onOpenFolder?.(folderLabels.contact, 'folder-4');
+        setHistory((prev) => [
+          ...prev,
+          `Opening ${folderLabels.contact}...`,
+          '',
+        ]);
         break;
 
       default:
         setHistory((prev) => [
           ...prev,
           `Command not found: ${mainCommand}`,
-          'Type "help" to see available commands',
+          terminal.notFoundHint,
           '',
         ]);
     }

@@ -1,12 +1,16 @@
+'use client';
+
 import Image from 'next/image';
 import { isPlainLeftClick } from '@/lib/desktop-routes';
-import favicon from '../app/favicon.svg';
+import { usePortfolioContent } from '@/components/portfolio-content-context';
 
 interface NavbarProps {
   onNavigateHome?: () => void;
 }
 
 export default function Navbar({ onNavigateHome }: NavbarProps) {
+  const { desktop } = usePortfolioContent();
+
   const getDatetime = (): string => {
     const date = new Date();
 
@@ -42,7 +46,7 @@ export default function Navbar({ onNavigateHome }: NavbarProps) {
         <div className="flex items-center gap-5">
           <a
             href="/"
-            aria-label="Sofia Botechia Hernandes Home"
+            aria-label={desktop.navbar.homeAriaLabel}
             className="transition-all duration-200 hover:opacity-50"
             onClick={(e) => {
               if (!onNavigateHome || !isPlainLeftClick(e)) return;
@@ -51,8 +55,8 @@ export default function Navbar({ onNavigateHome }: NavbarProps) {
             }}
           >
             <Image
-              src={favicon}
-              alt="Sofia Botechia Hernandes icon"
+              src={desktop.navbar.logo.url}
+              alt={desktop.navbar.logo.alt}
               width={20}
               height={20}
               className="h-5 w-5"
@@ -61,13 +65,9 @@ export default function Navbar({ onNavigateHome }: NavbarProps) {
           </a>
 
           <nav className="desktop-menu hidden md:flex gap-5">
-            <span>Finder</span>
-            <span>File</span>
-            <span>Edit</span>
-            <span>View</span>
-            <span>Go</span>
-            <span>Window</span>
-            <span>Help</span>
+            {desktop.navbar.menuItems.map((label, index) => (
+              <span key={`${label}-${index}`}>{label}</span>
+            ))}
           </nav>
         </div>
 

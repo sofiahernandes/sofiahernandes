@@ -1,18 +1,24 @@
 import type { Metadata } from 'next';
 import { ProjectsShelfSeoContent } from '@/components/seo-page-content';
+import { getContactAndSeo, getProjects } from '@/lib/cms/queries';
 import { buildPageMetadata, getProjectsCollectionJsonLd } from '@/lib/seo';
 
-const PROJECTS_DESCRIPTION =
-  'Selected case studies by Sofia Botechia Hernandes: Amazônia living brand platform, Margaret AI agent toolkit, Lumière healthcare system, Arkana campaign platform, and Manà marketplace.';
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getContactAndSeo();
+  return buildPageMetadata({
+    seo,
+    title: 'Projects',
+    description: seo.projectsDescription,
+    path: '/projects',
+  });
+}
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'Projects',
-  description: PROJECTS_DESCRIPTION,
-  path: '/projects',
-});
-
-export default function ProjectsPage() {
-  const jsonLd = getProjectsCollectionJsonLd();
+export default async function ProjectsPage() {
+  const [seo, projects] = await Promise.all([
+    getContactAndSeo(),
+    getProjects(),
+  ]);
+  const jsonLd = getProjectsCollectionJsonLd(seo, projects);
 
   return (
     <>
@@ -20,7 +26,7 @@ export default function ProjectsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProjectsShelfSeoContent />
+      <ProjectsShelfSeoContent seo={seo} projects={projects} />
     </>
   );
 }

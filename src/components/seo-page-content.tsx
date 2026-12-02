@@ -1,11 +1,11 @@
 import { PreBootOnly } from '@/components/desktop-boot-context';
-import { aboutContent } from '@/lib/content/about';
-import {
-  portfolioProjects,
-  type PortfolioProject,
-} from '@/lib/content/projects';
-import { resumeContent } from '@/lib/content/resume';
-import { SEO_CONFIG } from '@/lib/seo';
+import type {
+  AboutContentData,
+  ContactAndSeoData,
+  DesktopSettingsData,
+  PortfolioProject,
+  ResumeContentData,
+} from '@/lib/cms/types';
 
 function PrimarySectionLinks() {
   return (
@@ -31,15 +31,21 @@ function PrimarySectionLinks() {
   );
 }
 
-export function HomeSeoContent() {
+export function HomeSeoContent({
+  desktop,
+  seo,
+  projects,
+}: {
+  desktop: DesktopSettingsData;
+  seo: ContactAndSeoData;
+  projects: PortfolioProject[];
+}) {
   return (
     <PreBootOnly>
       <article className="sr-only">
         <header>
-          <h1>
-            Sofia Botechia Hernandes — Software Developer &amp; AI Engineer
-          </h1>
-          <p>{SEO_CONFIG.description}</p>
+          <h1>{desktop.homeWindow.srHeading}</h1>
+          <p>{seo.description}</p>
         </header>
 
         <PrimarySectionLinks />
@@ -47,7 +53,7 @@ export function HomeSeoContent() {
         <section aria-labelledby="home-projects-heading">
           <h2 id="home-projects-heading">Selected Projects</h2>
           <ul>
-            {portfolioProjects.map((project) => (
+            {projects.map((project) => (
               <li key={project.id}>
                 <a href={`/projects/${project.slug}`}>
                   {project.title} — {project.category} ({project.year})
@@ -61,15 +67,17 @@ export function HomeSeoContent() {
   );
 }
 
-export function AboutSeoContent() {
+export function AboutSeoContent({ about }: { about: AboutContentData }) {
   return (
     <PreBootOnly>
       <article className="sr-only">
         <header>
-          <h1>{aboutContent.title}</h1>
+          <h1>{about.title}</h1>
         </header>
 
-        <p>{aboutContent.content}</p>
+        {about.paragraphs.map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
 
         <PrimarySectionLinks />
       </article>
@@ -77,24 +85,22 @@ export function AboutSeoContent() {
   );
 }
 
-export function ResumeSeoContent() {
+export function ResumeSeoContent({ resume }: { resume: ResumeContentData }) {
   return (
     <PreBootOnly>
       <article className="sr-only">
         <header>
-          <h1>{resumeContent.title}</h1>
-          <p>{resumeContent.summary}</p>
+          <h1>{resume.title}</h1>
+          <p>{resume.summary}</p>
           <p>
-            <a href={resumeContent.pdfPath}>
-              Download {resumeContent.fileName}
-            </a>
+            <a href={resume.pdfUrl}>Download {resume.displayFileName}</a>
           </p>
         </header>
 
         <section>
           <h2>Professional Experience</h2>
-          {resumeContent.experience.map((item) => (
-            <div key={item.company}>
+          {resume.experience.map((item) => (
+            <div key={`${item.company}-${item.period}`}>
               <h3>
                 {item.company} — {item.role} ({item.period})
               </h3>
@@ -106,15 +112,15 @@ export function ResumeSeoContent() {
         <section>
           <h2>Education</h2>
           <p>
-            {resumeContent.education.degree} ({resumeContent.education.period}) —{' '}
-            {resumeContent.education.honors}.
+            {resume.education.degree} ({resume.education.period})
+            {resume.education.honors ? ` — ${resume.education.honors}.` : '.'}
           </p>
         </section>
 
         <section>
           <h2>Technical Stack</h2>
           <ul>
-            {resumeContent.skills.map((skill) => (
+            {resume.skills.map((skill) => (
               <li key={skill.group}>
                 {skill.group}: {skill.items}
               </li>
@@ -128,40 +134,32 @@ export function ResumeSeoContent() {
   );
 }
 
-export function ContactSeoContent() {
+export function ContactSeoContent({ seo }: { seo: ContactAndSeoData }) {
   return (
     <PreBootOnly>
       <article className="sr-only">
         <header>
-          <h1>Contact Sofia Botechia Hernandes</h1>
+          <h1>{seo.contactHeading}</h1>
         </header>
 
         <ul>
-          <li>Phone: +55 (11) 94447-8200</li>
+          {seo.phoneDisplay && (
+            <li>
+              {seo.phoneLabel}: {seo.phoneDisplay}
+            </li>
+          )}
           <li>
-            Email:{' '}
-            <a href={`mailto:${SEO_CONFIG.author.email}`}>
-              {SEO_CONFIG.author.email}
-            </a>
+            {seo.emailLabel}:{' '}
+            <a href={`mailto:${seo.email}`}>{seo.email}</a>
           </li>
-          <li>
-            LinkedIn:{' '}
-            <a href={SEO_CONFIG.author.linkedin} rel="noopener noreferrer">
-              {SEO_CONFIG.author.linkedin}
-            </a>
-          </li>
-          <li>
-            Instagram:{' '}
-            <a href={SEO_CONFIG.author.instagram} rel="noopener noreferrer">
-              {SEO_CONFIG.author.instagram}
-            </a>
-          </li>
-          <li>
-            GitHub:{' '}
-            <a href={SEO_CONFIG.author.github} rel="noopener noreferrer">
-              {SEO_CONFIG.author.github}
-            </a>
-          </li>
+          {seo.socialChannels.map((channel) => (
+            <li key={`${channel.label}-${channel.href}`}>
+              {channel.label}:{' '}
+              <a href={channel.href} rel="noopener noreferrer">
+                {channel.displayText}
+              </a>
+            </li>
+          ))}
         </ul>
 
         <PrimarySectionLinks />
@@ -170,16 +168,22 @@ export function ContactSeoContent() {
   );
 }
 
-export function ProjectsShelfSeoContent() {
+export function ProjectsShelfSeoContent({
+  seo,
+  projects,
+}: {
+  seo: ContactAndSeoData;
+  projects: PortfolioProject[];
+}) {
   return (
     <PreBootOnly>
       <article className="sr-only">
         <header>
-          <h1>Projects — Sofia Botechia Hernandes</h1>
+          <h1>Projects — {seo.siteName}</h1>
         </header>
 
         <ul>
-          {portfolioProjects.map((project) => (
+          {projects.map((project) => (
             <li key={project.id}>
               <h2>
                 <a href={`/projects/${project.slug}`}>{project.title}</a>

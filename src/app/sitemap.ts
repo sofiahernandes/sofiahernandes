@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { portfolioProjects } from '@/lib/content/projects';
+import { getProjects } from '@/lib/cms/queries';
 import { SITE_URL, toAbsoluteUrl } from '@/lib/seo';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const projects = await getProjects();
   const lastModified = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -38,15 +39,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  const projectRoutes: MetadataRoute.Sitemap = portfolioProjects.map(
-    (project) => ({
-      url: toAbsoluteUrl(`/projects/${project.slug}`),
-      lastModified,
-      changeFrequency: 'monthly',
-      priority: 0.85,
-      images: [toAbsoluteUrl(project.coverImage)],
-    }),
-  );
+  const projectRoutes: MetadataRoute.Sitemap = projects.map((project) => ({
+    url: toAbsoluteUrl(`/projects/${project.slug}`),
+    lastModified,
+    changeFrequency: 'monthly',
+    priority: 0.85,
+    images: project.coverImage ? [toAbsoluteUrl(project.coverImage)] : undefined,
+  }));
 
   return [...staticRoutes, ...projectRoutes];
 }

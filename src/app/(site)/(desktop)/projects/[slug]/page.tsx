@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProjectDetailSeoContent } from '@/components/seo-page-content';
-import { portfolioProjects } from '@/lib/content/projects';
 import {
-  buildPageMetadata,
-  getProjectCaseStudyJsonLd,
-  SEO_CONFIG,
-} from '@/lib/seo';
+  getContactAndSeo,
+  getProjectBySlug,
+  getProjects,
+} from '@/lib/cms/queries';
+import { buildPageMetadata, getProjectCaseStudyJsonLd } from '@/lib/seo';
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
-export function generateStaticParams() {
-  return portfolioProjects.map((project) => ({
+export async function generateStaticParams() {
+  const projects = await getProjects();
+  return projects.map((project) => ({
     slug: project.slug,
   }));
 }
@@ -22,7 +23,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const project = portfolioProjects.find((item) => item.slug === slug);
+  const [project, seo] = await Promise.all([
+    getProjectBySlug(slug),
+    getContactAndSeo(),
+  ]);
 
   if (!project) {
     return {
@@ -31,24 +35,26 @@ export async function generateMetadata({
     };
   }
 
+  const firstSummary = project.summaryParagraphs[0] || '';
   const description = project.headline
-    ? `${project.headline} ${project.summaryParagraphs[0]}`.slice(0, 160)
-    : project.summaryParagraphs[0].slice(0, 160);
+    ? `${project.headline} ${firstSummary}`.slice(0, 160)
+    : firstSummary.slice(0, 160);
 
   return buildPageMetadata({
+    seo,
     title: `${project.title} — Project`,
     description,
     path: `/projects/${project.slug}`,
     type: 'article',
     keywords: [
-      ...SEO_CONFIG.keywords,
+      ...seo.keywords,
       project.title,
       project.category,
       ...project.tags,
     ],
     image: {
       url: project.coverImage,
-      alt: `${project.title} — ${project.category} by ${SEO_CONFIG.author.name}`,
+      alt: `${project.title} — ${project.category} by ${seo.author.name}`,
       width: 600,
       height: 820,
     },
@@ -61,7 +67,7 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = portfolioProjects.find((item) => item.slug === slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     notFound();

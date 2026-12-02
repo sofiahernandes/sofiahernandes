@@ -1,8 +1,12 @@
+import type {
+  ContactAndSeoData,
+  DesktopSettingsData,
+  PortfolioProject,
+} from '@/lib/cms/types';
 import {
-  portfolioProjects,
-  type PortfolioProject,
-} from '@/lib/content/projects';
-import { SEO_CONFIG } from '@/lib/seo';
+  FALLBACK_CONTACT_AND_SEO,
+  FALLBACK_DESKTOP_SETTINGS,
+} from '@/lib/cms/fallbacks';
 
 export type DesktopRouteKind =
   | 'home'
@@ -23,18 +27,51 @@ export interface DesktopRouteMatch {
 
 export interface DesktopFolderRouteConfig {
   id: 'folder-1' | 'folder-2' | 'folder-3' | 'folder-4';
-  title: 'Projects' | 'About' | 'Resume' | 'Contact';
+  kind: 'projects' | 'about' | 'resume' | 'contact';
+  title: string;
   href: '/projects' | '/about' | '/resume' | '/contact';
   x: string;
   y: string;
 }
 
-export const DESKTOP_FOLDER_ROUTES: DesktopFolderRouteConfig[] = [
-  { id: 'folder-1', title: 'Projects', href: '/projects', x: '1rem', y: '20%' },
-  { id: 'folder-2', title: 'About', href: '/about', x: '4rem', y: '35%' },
-  { id: 'folder-3', title: 'Resume', href: '/resume', x: '1rem', y: '50%' },
-  { id: 'folder-4', title: 'Contact', href: '/contact', x: '4rem', y: '65%' },
-];
+export function getDesktopFolderRoutes(
+  folderLabels: DesktopSettingsData['folderLabels'] = FALLBACK_DESKTOP_SETTINGS.folderLabels,
+): DesktopFolderRouteConfig[] {
+  return [
+    {
+      id: 'folder-1',
+      kind: 'projects',
+      title: folderLabels.projects || 'Projects',
+      href: '/projects',
+      x: '1rem',
+      y: '20%',
+    },
+    {
+      id: 'folder-2',
+      kind: 'about',
+      title: folderLabels.about || 'About',
+      href: '/about',
+      x: '4rem',
+      y: '35%',
+    },
+    {
+      id: 'folder-3',
+      kind: 'resume',
+      title: folderLabels.resume || 'Resume',
+      href: '/resume',
+      x: '1rem',
+      y: '50%',
+    },
+    {
+      id: 'folder-4',
+      kind: 'contact',
+      title: folderLabels.contact || 'Contact',
+      href: '/contact',
+      x: '4rem',
+      y: '65%',
+    },
+  ];
+}
 
 export function normalizeDesktopPath(pathname: string): string {
   const clean = pathname.split(/[?#]/)[0] || '/';
@@ -46,21 +83,30 @@ export function getProjectPath(slug: string): string {
   return `/projects/${slug}`;
 }
 
-export function formatDocumentTitle(pageTitle?: string): string {
-  if (!pageTitle) return SEO_CONFIG.title;
-  return `${pageTitle} | ${SEO_CONFIG.siteName}`;
+export function formatDocumentTitle(
+  pageTitle?: string,
+  seo: Pick<ContactAndSeoData, 'title' | 'siteName'> = FALLBACK_CONTACT_AND_SEO,
+): string {
+  if (!pageTitle) return seo.title;
+  return `${pageTitle} | ${seo.siteName}`;
 }
 
-export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null {
+export function resolveDesktopRoute(
+  pathname: string,
+  projects: PortfolioProject[],
+  desktop: DesktopSettingsData = FALLBACK_DESKTOP_SETTINGS,
+  seo: Pick<ContactAndSeoData, 'title' | 'siteName'> = FALLBACK_CONTACT_AND_SEO,
+): DesktopRouteMatch | null {
   const normalized = normalizeDesktopPath(pathname);
+  const labels = desktop.folderLabels;
 
   if (normalized === '/') {
     return {
       kind: 'home',
       path: '/',
       windowId: 'home',
-      title: 'Home',
-      documentTitle: formatDocumentTitle(),
+      title: desktop.homeWindow.title || 'Home',
+      documentTitle: formatDocumentTitle(undefined, seo),
     };
   }
 
@@ -69,8 +115,8 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
       kind: 'projects',
       path: '/projects',
       windowId: 'folder-1',
-      title: 'Projects',
-      documentTitle: formatDocumentTitle('Projects'),
+      title: labels.projects || 'Projects',
+      documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
     };
   }
 
@@ -79,8 +125,8 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
       kind: 'about',
       path: '/about',
       windowId: 'folder-2',
-      title: 'About',
-      documentTitle: formatDocumentTitle('About'),
+      title: labels.about || 'About',
+      documentTitle: formatDocumentTitle(labels.about || 'About', seo),
     };
   }
 
@@ -89,8 +135,8 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
       kind: 'resume',
       path: '/resume',
       windowId: 'folder-3',
-      title: 'Resume',
-      documentTitle: formatDocumentTitle('Resume'),
+      title: labels.resume || 'Resume',
+      documentTitle: formatDocumentTitle(labels.resume || 'Resume', seo),
     };
   }
 
@@ -99,8 +145,8 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
       kind: 'contact',
       path: '/contact',
       windowId: 'folder-4',
-      title: 'Contact',
-      documentTitle: formatDocumentTitle('Contact'),
+      title: labels.contact || 'Contact',
+      documentTitle: formatDocumentTitle(labels.contact || 'Contact', seo),
     };
   }
 
@@ -108,15 +154,15 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
     const slug = decodeURIComponent(normalized.slice('/projects/'.length));
     if (!slug || slug.includes('/')) return null;
 
-    const project = portfolioProjects.find((item) => item.slug === slug);
+    const project = projects.find((item) => item.slug === slug);
     if (!project) return null;
 
     return {
       kind: 'project-detail',
       path: getProjectPath(project.slug),
       windowId: 'project-detail',
-      title: `Projects — ${project.title}`,
-      documentTitle: formatDocumentTitle(`${project.title} — Project`),
+      title: `${labels.projects || 'Projects'} — ${project.title}`,
+      documentTitle: formatDocumentTitle(`${project.title} — Project`, seo),
       project,
     };
   }
@@ -124,50 +170,57 @@ export function resolveDesktopRoute(pathname: string): DesktopRouteMatch | null 
   return null;
 }
 
-export function resolveRouteForWindow(windowInfo: {
-  id: string;
-  projectSlug?: string;
-}): { path: string; documentTitle: string } {
+export function resolveRouteForWindow(
+  windowInfo: {
+    id: string;
+    projectSlug?: string;
+  },
+  projects: PortfolioProject[],
+  desktop: DesktopSettingsData = FALLBACK_DESKTOP_SETTINGS,
+  seo: Pick<ContactAndSeoData, 'title' | 'siteName'> = FALLBACK_CONTACT_AND_SEO,
+): { path: string; documentTitle: string } {
+  const labels = desktop.folderLabels;
+
   switch (windowInfo.id) {
     case 'folder-1':
       return {
         path: '/projects',
-        documentTitle: formatDocumentTitle('Projects'),
+        documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
       };
     case 'folder-2':
       return {
         path: '/about',
-        documentTitle: formatDocumentTitle('About'),
+        documentTitle: formatDocumentTitle(labels.about || 'About', seo),
       };
     case 'folder-3':
       return {
         path: '/resume',
-        documentTitle: formatDocumentTitle('Resume'),
+        documentTitle: formatDocumentTitle(labels.resume || 'Resume', seo),
       };
     case 'folder-4':
       return {
         path: '/contact',
-        documentTitle: formatDocumentTitle('Contact'),
+        documentTitle: formatDocumentTitle(labels.contact || 'Contact', seo),
       };
     case 'project-detail': {
-      const project = portfolioProjects.find(
+      const project = projects.find(
         (item) => item.slug === windowInfo.projectSlug,
       );
       if (project) {
         return {
           path: getProjectPath(project.slug),
-          documentTitle: formatDocumentTitle(`${project.title} — Project`),
+          documentTitle: formatDocumentTitle(`${project.title} — Project`, seo),
         };
       }
       return {
         path: '/projects',
-        documentTitle: formatDocumentTitle('Projects'),
+        documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
       };
     }
     default:
       return {
         path: '/',
-        documentTitle: formatDocumentTitle(),
+        documentTitle: formatDocumentTitle(undefined, seo),
       };
   }
 }

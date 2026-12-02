@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import Image from 'next/image';
 import Window, { AppWindow } from '@/components/window';
 import { DesktopBootProvider } from '@/components/desktop-boot-context';
+import { usePortfolioContent } from '@/components/portfolio-content-context';
 import Navbar from './navbar';
 import Dock, { AppConfig } from './dock';
 import {
@@ -14,75 +15,14 @@ import {
   isCompactDesktopViewport,
 } from '@/lib/desktop-viewport';
 import {
-  DESKTOP_FOLDER_ROUTES,
   formatDocumentTitle,
+  getDesktopFolderRoutes,
   isPlainLeftClick,
   normalizeDesktopPath,
   resolveDesktopRoute,
   resolveRouteForWindow,
 } from '@/lib/desktop-routes';
-import type { PortfolioProject } from '@/lib/content/projects';
-
-const appsConfig: AppConfig[] = [
-  {
-    id: 'finder',
-    name: 'Finder',
-    src: '/images/finder.png',
-    component: 'Finder',
-    active: false,
-  },
-  {
-    id: 'terminal',
-    name: 'Terminal',
-    src: '/images/terminal.png',
-    component: 'Terminal',
-    active: false,
-  },
-  {
-    id: 'email',
-    name: 'Email',
-    src: '/images/email.png',
-    component: 'Email',
-    active: false,
-  },
-  {
-    id: 'linkedin',
-    name: 'LinkedIn',
-    src: '/images/linkedin.png',
-    component: 'LinkedIn',
-    active: false,
-  },
-  {
-    id: 'instagram',
-    name: 'Instagram',
-    src: '/images/instagram.png',
-    component: 'Instagram',
-    active: false,
-  },
-  {
-    id: 'github',
-    name: 'GitHub',
-    src: '/images/github.png',
-    component: 'Github',
-    active: false,
-  },
-];
-
-const bootImages = [
-  '/images/home.png',
-  '/images/garden.png',
-  '/images/folder.png',
-];
-
-const aboutImages = [
-  '/images/border.png',
-  '/images/character.png',
-  '/images/clothes/shirt-1.png',
-  '/images/clothes/shirt-2.png',
-  '/images/clothes/shirt-3.png',
-  '/images/clothes/pants-1.png',
-  '/images/clothes/pants-2.png',
-];
+import type { DesktopSettingsData, PortfolioProject } from '@/lib/cms/types';
 
 type HistorySyncMode = 'push' | 'replace' | 'none';
 
@@ -106,7 +46,9 @@ function syncBrowserUrl(
   }
 }
 
-function buildBaseDesktopWindows(): { garden: AppWindow; home: AppWindow } {
+function buildBaseDesktopWindows(
+  desktop: DesktopSettingsData,
+): { garden: AppWindow; home: AppWindow } {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
   const mobile = isCompactDesktopViewport();
   const workArea = getDesktopWorkArea();
@@ -162,7 +104,7 @@ function buildBaseDesktopWindows(): { garden: AppWindow; home: AppWindow } {
   return {
     garden: {
       id: 'garden',
-      title: 'Garden',
+      title: desktop.gardenWindow.title || 'Garden',
       component: 'Garden',
       position: gardenWindow.position,
       size: gardenWindow.size,
@@ -171,7 +113,7 @@ function buildBaseDesktopWindows(): { garden: AppWindow; home: AppWindow } {
     },
     home: {
       id: 'home',
-      title: 'Home',
+      title: desktop.homeWindow.title || 'Home',
       component: 'Home',
       position,
       size,
@@ -184,9 +126,10 @@ function buildBaseDesktopWindows(): { garden: AppWindow; home: AppWindow } {
 function buildFolderWindow(title: string, id: string): AppWindow {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
   const mobile = isCompactDesktopViewport();
-  const isAbout = title === 'About';
-  const isResume = title === 'Resume';
-  const isProjects = title === 'Projects';
+  const isProjects = id === 'folder-1';
+  const isAbout = id === 'folder-2';
+  const isResume = id === 'folder-3';
+  const isContact = id === 'folder-4';
   const workArea = getDesktopWorkArea();
   const chromeHeight = 28;
   const sideMargin = mobile ? 8 : 16;
@@ -223,7 +166,9 @@ function buildFolderWindow(title: string, id: string): AppWindow {
     : isProjects
       ? Math.min(
           workArea.height,
-          mobile ? winHeight * 0.72 : Math.max(360, Math.min(440, winHeight * 0.5)),
+          mobile
+            ? winHeight * 0.72
+            : Math.max(360, Math.min(440, winHeight * 0.5)),
         )
       : isResume
         ? Math.min(
@@ -255,14 +200,13 @@ function buildFolderWindow(title: string, id: string): AppWindow {
   return {
     id,
     title,
-    component:
-      title === 'Contact'
-        ? 'Contact'
-        : title === 'Resume'
-          ? 'Resume'
-          : title === 'Projects'
-            ? 'Projects'
-            : 'Folder',
+    component: isContact
+      ? 'Contact'
+      : isResume
+        ? 'Resume'
+        : isProjects
+          ? 'Projects'
+          : 'Folder',
     position,
     size,
     innerWidth: winWidth,
@@ -270,14 +214,17 @@ function buildFolderWindow(title: string, id: string): AppWindow {
   };
 }
 
-function buildProjectDetailWindow(project: PortfolioProject): AppWindow {
+function buildProjectDetailWindow(
+  project: PortfolioProject,
+  projectsLabel: string,
+): AppWindow {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
   const fullPosition = { x: 0, y: 32 };
   const fullSize = { width: winWidth, height: Math.max(200, winHeight - 32) };
 
   return {
     id: 'project-detail',
-    title: `Projects — ${project.title}`,
+    title: `${projectsLabel} — ${project.title}`,
     component: 'Projects',
     projectSlug: project.slug,
     initialMaximized: true,
@@ -289,6 +236,50 @@ function buildProjectDetailWindow(project: PortfolioProject): AppWindow {
 }
 
 const Desktop = ({ children }: { children?: React.ReactNode }) => {
+  const { desktop, about, contactAndSeo, projects } = usePortfolioContent();
+
+  const appsConfig: AppConfig[] = useMemo(
+    () =>
+      desktop.dockApps.map((app) => ({
+        id: app.id,
+        name: app.name,
+        src: app.src,
+        actionType: app.actionType,
+        component: app.component,
+        href: app.href,
+        dividerBefore: app.dividerBefore,
+        active: false,
+      })),
+    [desktop.dockApps],
+  );
+
+  const folderRoutes = useMemo(
+    () => getDesktopFolderRoutes(desktop.folderLabels),
+    [desktop.folderLabels],
+  );
+
+  const bootImages = useMemo(
+    () => [
+      desktop.homeWindow.image.url,
+      desktop.gardenWindow.image.url,
+      desktop.folderIcon.url,
+    ],
+    [
+      desktop.homeWindow.image.url,
+      desktop.gardenWindow.image.url,
+      desktop.folderIcon.url,
+    ],
+  );
+
+  const aboutImages = useMemo(
+    () => [
+      about.borderImage.url,
+      about.characterImage.url,
+      ...about.wardrobe.map((item) => item.src),
+    ],
+    [about.borderImage.url, about.characterImage.url, about.wardrobe],
+  );
+
   const [openWindows, setOpenWindows] = useState<AppWindow[]>([]);
   const [focusStack, setFocusStack] = useState<string[]>([]);
   const [activeWindowId, setActiveWindowId] = useState<string | null>(null);
@@ -349,10 +340,15 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       ];
       commitWindowState(openWindowsRef.current, nextStack, id);
 
-      const route = resolveRouteForWindow(targetWindow);
+      const route = resolveRouteForWindow(
+        targetWindow,
+        projects,
+        desktop,
+        contactAndSeo,
+      );
       syncBrowserUrl(route.path, route.documentTitle, historyMode);
     },
-    [commitWindowState],
+    [commitWindowState, contactAndSeo, desktop, projects],
   );
 
   const closeWindow = useCallback(
@@ -371,21 +367,34 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       if (nextActiveId) {
         const nextActiveWindow = nextWindows.find((w) => w.id === nextActiveId);
         if (nextActiveWindow) {
-          const route = resolveRouteForWindow(nextActiveWindow);
+          const route = resolveRouteForWindow(
+            nextActiveWindow,
+            projects,
+            desktop,
+            contactAndSeo,
+          );
           syncBrowserUrl(route.path, route.documentTitle, historyMode);
           return;
         }
       }
 
-      syncBrowserUrl('/', formatDocumentTitle(), historyMode);
+      syncBrowserUrl(
+        '/',
+        formatDocumentTitle(undefined, contactAndSeo),
+        historyMode,
+      );
     },
-    [commitWindowState],
+    [commitWindowState, contactAndSeo, desktop, projects],
   );
 
   const handleDesktopClick = (e: React.MouseEvent) => {
     if (e.target === desktopRef.current) {
       commitWindowState(openWindowsRef.current, focusStackRef.current, null);
-      syncBrowserUrl('/', formatDocumentTitle(), 'replace');
+      syncBrowserUrl(
+        '/',
+        formatDocumentTitle(undefined, contactAndSeo),
+        'replace',
+      );
     }
   };
 
@@ -401,14 +410,18 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       ];
 
       commitWindowState(nextWindows, nextStack, app.id);
-      const route = resolveRouteForWindow(app);
+      const route = resolveRouteForWindow(app, projects, desktop, contactAndSeo);
       syncBrowserUrl(route.path, route.documentTitle, historyMode);
     },
-    [commitWindowState],
+    [commitWindowState, contactAndSeo, desktop, projects],
   );
 
   const handleLaunchApp = useCallback(
     (appConfig: AppConfig) => {
+      if (appConfig.actionType === 'external' || !appConfig.component) {
+        return;
+      }
+
       const existingWindow = openWindowsRef.current.find(
         (w) => w.id === appConfig.id,
       );
@@ -458,20 +471,23 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
         return;
       }
 
-      if (title === 'About') void preloadImages('about', aboutImages);
+      if (id === 'folder-2') void preloadImages('about', aboutImages);
 
       const folderWindow = buildFolderWindow(title, id);
       openOrFocusAppWindow(folderWindow, historyMode);
     },
-    [focusWindow, openOrFocusAppWindow, preloadImages],
+    [aboutImages, focusWindow, openOrFocusAppWindow, preloadImages],
   );
 
   const handleOpenProjectDetail = useCallback(
     (project: PortfolioProject, historyMode: HistorySyncMode = 'push') => {
-      const nextWindow = buildProjectDetailWindow(project);
+      const nextWindow = buildProjectDetailWindow(
+        project,
+        desktop.folderLabels.projects || 'Projects',
+      );
       openOrFocusAppWindow(nextWindow, historyMode);
     },
-    [openOrFocusAppWindow],
+    [desktop.folderLabels.projects, openOrFocusAppWindow],
   );
 
   const handleBackToProjectsShelf = useCallback(() => {
@@ -481,9 +497,10 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
     const stackWithoutDetail = focusStackRef.current.filter(
       (id) => id !== 'project-detail',
     );
+    const projectsLabel = desktop.folderLabels.projects || 'Projects';
     const shelfWindow =
       withoutDetail.find((w) => w.id === 'folder-1') ??
-      buildFolderWindow('Projects', 'folder-1');
+      buildFolderWindow(projectsLabel, 'folder-1');
 
     const nextWindows = withoutDetail.some((w) => w.id === 'folder-1')
       ? withoutDetail
@@ -494,8 +511,12 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
     ];
 
     commitWindowState(nextWindows, nextStack, 'folder-1');
-    syncBrowserUrl('/projects', formatDocumentTitle('Projects'), 'push');
-  }, [commitWindowState]);
+    syncBrowserUrl(
+      '/projects',
+      formatDocumentTitle(projectsLabel, contactAndSeo),
+      'push',
+    );
+  }, [commitWindowState, contactAndSeo, desktop.folderLabels.projects]);
 
   const handleNavigateHome = useCallback(() => {
     const withoutDetail = openWindowsRef.current.filter(
@@ -505,7 +526,7 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       (id) => id !== 'project-detail',
     );
     const existingHome = withoutDetail.find((w) => w.id === 'home');
-    const homeWindow = existingHome ?? buildBaseDesktopWindows().home;
+    const homeWindow = existingHome ?? buildBaseDesktopWindows(desktop).home;
 
     const nextWindows = existingHome
       ? withoutDetail
@@ -516,14 +537,19 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
     ];
 
     commitWindowState(nextWindows, nextStack, 'home');
-    syncBrowserUrl('/', formatDocumentTitle(), 'push');
-  }, [commitWindowState]);
+    syncBrowserUrl('/', formatDocumentTitle(undefined, contactAndSeo), 'push');
+  }, [commitWindowState, contactAndSeo, desktop]);
 
   useEffect(() => {
     let cancelled = false;
 
     const bootDesktop = async () => {
-      const initialRoute = resolveDesktopRoute(window.location.pathname);
+      const initialRoute = resolveDesktopRoute(
+        window.location.pathname,
+        projects,
+        desktop,
+        contactAndSeo,
+      );
       const isDeepLink = Boolean(initialRoute && initialRoute.kind !== 'home');
 
       if (initialRoute?.kind === 'about') {
@@ -540,14 +566,17 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       if (cancelled || openedHomeRef.current) return;
       openedHomeRef.current = true;
 
-      const { garden, home } = buildBaseDesktopWindows();
+      const { garden, home } = buildBaseDesktopWindows(desktop);
       const initialWindows: AppWindow[] = [garden, home];
       const initialStack: string[] = ['garden', 'home'];
       let initialActiveId = 'home';
 
       if (initialRoute) {
         if (initialRoute.kind === 'project-detail' && initialRoute.project) {
-          const detailWindow = buildProjectDetailWindow(initialRoute.project);
+          const detailWindow = buildProjectDetailWindow(
+            initialRoute.project,
+            desktop.folderLabels.projects || 'Projects',
+          );
           initialWindows.push(detailWindow);
           initialStack.push(detailWindow.id);
           initialActiveId = detailWindow.id;
@@ -587,11 +616,24 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
     return () => {
       cancelled = true;
     };
-  }, [commitWindowState, preloadImages]);
+  }, [
+    aboutImages,
+    bootImages,
+    commitWindowState,
+    contactAndSeo,
+    desktop,
+    preloadImages,
+    projects,
+  ]);
 
   useEffect(() => {
     const handlePopState = () => {
-      const route = resolveDesktopRoute(window.location.pathname);
+      const route = resolveDesktopRoute(
+        window.location.pathname,
+        projects,
+        desktop,
+        contactAndSeo,
+      );
 
       if (!route || route.kind === 'home') {
         const withoutDetail = openWindowsRef.current.filter(
@@ -611,7 +653,7 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
           : stackWithoutDetail;
 
         commitWindowState(withoutDetail, nextStack, nextActiveId);
-        document.title = formatDocumentTitle();
+        document.title = formatDocumentTitle(undefined, contactAndSeo);
         return;
       }
 
@@ -621,7 +663,6 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
         return;
       }
 
-      // Close maximized project detail when navigating back to a folder route
       if (openWindowsRef.current.some((w) => w.id === 'project-detail')) {
         const withoutDetail = openWindowsRef.current.filter(
           (w) => w.id !== 'project-detail',
@@ -644,7 +685,14 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [commitWindowState, handleOpenFolder, handleOpenProjectDetail]);
+  }, [
+    commitWindowState,
+    contactAndSeo,
+    desktop,
+    handleOpenFolder,
+    handleOpenProjectDetail,
+    projects,
+  ]);
 
   const getWindowZIndex = (win: AppWindow): number => {
     const isActive = activeWindowId === win.id;
@@ -659,99 +707,99 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
     <DesktopBootProvider ready={desktopBootReady}>
       {children}
       <main className="desktop-orientation-frame desktop-viewport bg-gray-50">
-      <div
-        className={`desktop-stage desktop-scene relative ${
-          desktopBootReady ? 'is-ready' : ''
-        }`}
-      >
         <div
-          ref={desktopRef}
-          className="relative h-full w-full overflow-hidden"
-          onClick={handleDesktopClick}
+          className={`desktop-stage desktop-scene relative ${
+            desktopBootReady ? 'is-ready' : ''
+          }`}
         >
-          <Navbar onNavigateHome={handleNavigateHome} />
-
           <div
-            className={`desktop-folders-grid desktop-chrome-reveal desktop-folders-reveal absolute inset-0 hidden pt-8 pb-20 md:block ${
-              desktopChromeReady ? 'is-ready' : ''
-            }`}
+            ref={desktopRef}
+            className="relative h-full w-full overflow-hidden"
+            onClick={handleDesktopClick}
           >
-            {DESKTOP_FOLDER_ROUTES.map((folder) => (
-              <a
-                key={folder.id}
-                href={folder.href}
-                className="desktop-folder-icon absolute pointer-events-auto flex flex-col items-center gap-1 text-xs text-black drop-shadow-sm transition-all duration-300 hover:scale-105"
-                style={{ left: folder.x, top: folder.y }}
-                onClick={(e) => {
-                  if (!isPlainLeftClick(e)) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleOpenFolder(folder.title, folder.id);
-                }}
-              >
-                <Image
-                  src="/images/folder.png"
-                  alt={folder.title}
-                  width={72}
-                  height={72}
-                  className="desktop-folder-icon-image select-none drop-shadow-black drop-shadow-md"
-                  priority
-                />
-                <span className="desktop-folder-icon-label">
-                  {folder.title}
-                </span>
-              </a>
-            ))}
-          </div>
+            <Navbar onNavigateHome={handleNavigateHome} />
 
-          <div className="absolute inset-0 pt-8 pb-20 pointer-events-none">
-            {openWindows.map((win) => (
-              <div key={win.id} className="pointer-events-auto">
-                <Window
-                  window={win}
-                  isActive={activeWindowId === win.id}
-                  zIndex={getWindowZIndex(win)}
-                  onClose={() => closeWindow(win.id)}
-                  onFocus={() => focusWindow(win.id, 'replace')}
-                  onOpenFolder={(title, id) => handleOpenFolder(title, id)}
-                  onSelectProject={(project) =>
-                    handleOpenProjectDetail(project)
-                  }
-                  onBackToShelf={handleBackToProjectsShelf}
-                />
-              </div>
-            ))}
-          </div>
+            <div
+              className={`desktop-folders-grid desktop-chrome-reveal desktop-folders-reveal absolute inset-0 hidden pt-8 pb-20 md:block ${
+                desktopChromeReady ? 'is-ready' : ''
+              }`}
+            >
+              {folderRoutes.map((folder) => (
+                <a
+                  key={folder.id}
+                  href={folder.href}
+                  className="desktop-folder-icon absolute pointer-events-auto flex flex-col items-center gap-1 text-xs text-black drop-shadow-sm transition-all duration-300 hover:scale-105"
+                  style={{ left: folder.x, top: folder.y }}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleOpenFolder(folder.title, folder.id);
+                  }}
+                >
+                  <Image
+                    src={desktop.folderIcon.url}
+                    alt={folder.title}
+                    width={72}
+                    height={72}
+                    className="desktop-folder-icon-image select-none drop-shadow-black drop-shadow-md"
+                    priority
+                  />
+                  <span className="desktop-folder-icon-label">
+                    {folder.title}
+                  </span>
+                </a>
+              ))}
+            </div>
 
-          <Dock
-            apps={appsConfig}
-            onOpenApp={handleLaunchApp}
-            className={`desktop-chrome-reveal desktop-dock-reveal ${
-              desktopChromeReady ? 'is-ready' : ''
-            }`}
-          />
+            <div className="absolute inset-0 pt-8 pb-20 pointer-events-none">
+              {openWindows.map((win) => (
+                <div key={win.id} className="pointer-events-auto">
+                  <Window
+                    window={win}
+                    isActive={activeWindowId === win.id}
+                    zIndex={getWindowZIndex(win)}
+                    onClose={() => closeWindow(win.id)}
+                    onFocus={() => focusWindow(win.id, 'replace')}
+                    onOpenFolder={(title, id) => handleOpenFolder(title, id)}
+                    onSelectProject={(project) =>
+                      handleOpenProjectDetail(project)
+                    }
+                    onBackToShelf={handleBackToProjectsShelf}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <Dock
+              apps={appsConfig}
+              onOpenApp={handleLaunchApp}
+              className={`desktop-chrome-reveal desktop-dock-reveal ${
+                desktopChromeReady ? 'is-ready' : ''
+              }`}
+            />
+          </div>
         </div>
-      </div>
-      <div
-        className={`desktop-boot-screen ${desktopBootReady ? 'is-ready' : ''}`}
-        aria-hidden={desktopBootReady}
-      >
-        <div className="desktop-boot-folders">
-          <span />
-          <span />
-          <span />
-          <span />
+        <div
+          className={`desktop-boot-screen ${desktopBootReady ? 'is-ready' : ''}`}
+          aria-hidden={desktopBootReady}
+        >
+          <div className="desktop-boot-folders">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="desktop-boot-dock">
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
         </div>
-        <div className="desktop-boot-dock">
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-      </div>
-    </main>
+      </main>
     </DesktopBootProvider>
   );
 };

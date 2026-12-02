@@ -1,11 +1,13 @@
 import type { MetadataRoute } from 'next';
-import { SEO_CONFIG } from '@/lib/seo';
+import { getContactAndSeo } from '@/lib/cms/queries';
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const seo = await getContactAndSeo();
+
   return {
-    name: SEO_CONFIG.title,
-    short_name: SEO_CONFIG.shortName,
-    description: SEO_CONFIG.description,
+    name: seo.title,
+    short_name: seo.shortName,
+    description: seo.description,
     start_url: '/',
     display: 'standalone',
     background_color: '#f9fafb',

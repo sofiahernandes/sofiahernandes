@@ -1,38 +1,32 @@
 'use client';
 
+import { usePortfolioContent } from '@/components/portfolio-content-context';
+
 export default function Contact({ isActive }: { isActive?: boolean }) {
   const Heading = isActive ? 'h1' : 'h2';
+  const { contactAndSeo } = usePortfolioContent();
 
   return (
     <div className="flex flex-col justify-center gap-2 h-full p-2 text-sm text-wrap">
-      <Heading className="sr-only">Contact Sofia Botechia Hernandes</Heading>
+      <Heading className="sr-only">{contactAndSeo.contactHeading}</Heading>
+      {contactAndSeo.phoneDisplay && (
+        <p>
+          <span className="underline">{contactAndSeo.phoneLabel}:</span>{' '}
+          {contactAndSeo.phoneDisplay}
+        </p>
+      )}
       <p>
-        <span className="underline">Phone number:</span> +55(11)94447-8200
+        <span className="underline">{contactAndSeo.emailLabel}:</span>{' '}
+        <a href={`mailto:${contactAndSeo.email}`}>{contactAndSeo.email}</a>
       </p>
-      <p>
-        <span className="underline">Email:</span>{' '}
-        <a href="mailto:sofiahernandes.dev@gmail.com">
-          sofiahernandes.dev@gmail.com
-        </a>
-      </p>
-      <p>
-        <span className="underline">LinkedIn:</span>{' '}
-        <a href="https://www.linkedin.com/in/sofiahernandes/">
-          https://www.linkedin.com/in/sofiahernandes
-        </a>
-      </p>
-      <p>
-        <span className="underline">Instagram:</span>{' '}
-        <a href="https://www.instagram.com/sofiabotechia/">
-          https://www.instagram.com/sofiabotechia
-        </a>
-      </p>
-      <p>
-        <span className="underline">GitHub:</span>{' '}
-        <a href="https://github.com/sofiahernandes">
-          https://github.com/sofiahernandes
-        </a>
-      </p>
+      {contactAndSeo.socialChannels.map((channel) => (
+        <p key={`${channel.label}-${channel.href}`}>
+          <span className="underline">{channel.label}:</span>{' '}
+          <a href={channel.href} target="_blank" rel="noopener noreferrer">
+            {channel.displayText}
+          </a>
+        </p>
+      ))}
     </div>
   );
 }

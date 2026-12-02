@@ -1,22 +1,29 @@
 import type { Metadata } from 'next';
 import { ResumeSeoContent } from '@/components/seo-page-content';
+import { getContactAndSeo, getResumeContent } from '@/lib/cms/queries';
 import { buildPageMetadata, getSubPageJsonLd } from '@/lib/seo';
 
-const RESUME_DESCRIPTION =
-  'View and download the resume (CV) of Sofia Botechia Hernandes — Software Developer & AI Engineer experienced in Next.js, TypeScript, Headless CMS, and multi-agent AI systems.';
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getContactAndSeo();
+  return buildPageMetadata({
+    seo,
+    title: 'Resume',
+    description: seo.resumeDescription,
+    path: '/resume',
+    type: 'profile',
+  });
+}
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'Resume',
-  description: RESUME_DESCRIPTION,
-  path: '/resume',
-  type: 'profile',
-});
-
-export default function ResumePage() {
+export default async function ResumePage() {
+  const [resume, seo] = await Promise.all([
+    getResumeContent(),
+    getContactAndSeo(),
+  ]);
   const jsonLd = getSubPageJsonLd({
+    seo,
     path: '/resume',
     name: 'Resume',
-    description: RESUME_DESCRIPTION,
+    description: seo.resumeDescription,
     pageType: 'ProfilePage',
   });
 
@@ -26,7 +33,7 @@ export default function ResumePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ResumeSeoContent />
+      <ResumeSeoContent resume={resume} />
     </>
   );
 }

@@ -1,12 +1,27 @@
 import type { Metadata } from 'next';
 import { HomeSeoContent } from '@/components/seo-page-content';
-import { buildPageMetadata, SEO_CONFIG } from '@/lib/seo';
+import {
+  getContactAndSeo,
+  getDesktopSettings,
+  getProjects,
+} from '@/lib/cms/queries';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = buildPageMetadata({
-  description: SEO_CONFIG.description,
-  path: '/',
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getContactAndSeo();
+  return buildPageMetadata({
+    seo,
+    description: seo.description,
+    path: '/',
+  });
+}
 
-export default function HomePage() {
-  return <HomeSeoContent />;
+export default async function HomePage() {
+  const [desktop, seo, projects] = await Promise.all([
+    getDesktopSettings(),
+    getContactAndSeo(),
+    getProjects(),
+  ]);
+
+  return <HomeSeoContent desktop={desktop} seo={seo} projects={projects} />;
 }

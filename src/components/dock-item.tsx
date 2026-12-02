@@ -8,6 +8,7 @@ export interface DockItemProps {
   };
   name: string;
   src: string;
+  href?: string;
   active: boolean;
   onClick: () => void;
 }
@@ -21,6 +22,7 @@ function DockItem({
   mousePosition,
   name,
   src,
+  href,
   onClick,
 }: DockItemProps) {
   const [isActive, setIsActive] = useState(active || false);
@@ -91,29 +93,19 @@ function DockItem({
   const [clicked, setClicked] = useState(false);
 
   const handleClick = () => {
-    switch (name) {
-      case 'Email':
-        window.open('mailto:sofiahernandes.dev@gmail.com', '_blank');
-        break;
-      case 'LinkedIn':
-        window.open('https://www.linkedin.com/in/sofiahernandes', '_blank');
-        break;
-      case 'GitHub':
-        window.open('https://github.com/sofiahernandes', '_blank');
-        break;
-      case 'Instagram':
-        window.open('https://www.instagram.com/sofiabotechia', '_blank');
-        break;
-      default:
-        onClick();
+    if (href) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
 
-        if (isActive) {
-          return setIsActive(false);
-        } else {
-          setClicked(true);
-          setTimeout(() => setClicked(false), 1500);
-          setTimeout(() => setIsActive(true), 1000);
-        }
+    onClick();
+
+    if (isActive) {
+      return setIsActive(false);
+    } else {
+      setClicked(true);
+      setTimeout(() => setClicked(false), 1500);
+      setTimeout(() => setIsActive(true), 1000);
     }
   };
 
@@ -132,8 +124,6 @@ function DockItem({
           width={buttonStyle.width}
           height={buttonStyle.height}
           style={buttonStyle}
-          placeholder="blur"
-          blurDataURL={src}
         />
         <span className={isActive ? 'active' : ''}></span>
       </button>

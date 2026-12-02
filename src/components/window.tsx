@@ -16,7 +16,7 @@ import GardenImage from '@/components/garden-image';
 import HomeImage from '@/components/home-image';
 import ProjectsWindow from '@/components/projects-window';
 import Resume from '@/components/resume';
-import type { PortfolioProject } from '@/lib/content/projects';
+import type { PortfolioProject } from '@/lib/cms/types';
 
 export interface AppWindow {
   id: string;

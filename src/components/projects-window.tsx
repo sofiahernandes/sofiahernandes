@@ -7,12 +7,12 @@ import {
   ArrowRightIcon as NextIcon,
   ArrowUpRight,
 } from 'lucide-react';
-import {
-  portfolioProjects,
-  type PortfolioProject,
-  type ProjectCaseStudySection,
-  type ProjectMediaItem,
-} from '@/lib/content/projects';
+import type {
+  PortfolioProject,
+  ProjectCaseStudySection,
+  ProjectMediaItem,
+} from '@/lib/cms/types';
+import { usePortfolioContent } from '@/components/portfolio-content-context';
 import { getProjectPath, isPlainLeftClick } from '@/lib/desktop-routes';
 
 interface ProjectsShelfViewProps {
@@ -25,6 +25,7 @@ export function ProjectsShelfView({
   onSelectProject,
 }: ProjectsShelfViewProps) {
   const Heading = isActive ? 'h1' : 'h2';
+  const { projects, desktop } = usePortfolioContent();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -44,7 +45,7 @@ export function ProjectsShelfView({
     const observer = new ResizeObserver(() => updateScrollButtons());
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [projects.length]);
 
   const slideShelf = (direction: -1 | 1) => {
     const el = scrollContainerRef.current;
@@ -57,12 +58,12 @@ export function ProjectsShelfView({
     <section className="relative flex h-full w-full flex-col overflow-hidden bg-[#f4f3f0] px-5 py-5 text-[#171717] select-none md:px-10 md:py-8">
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
         <Heading className="text-lg font-bold tracking-tight md:text-xl">
-          Projects
+          {desktop.projectsUi.shelfTitle}
         </Heading>
 
         <div className="flex items-center gap-4 text-sm text-[#9a9a9a] md:gap-5">
           <span className="hidden sm:inline">
-            {portfolioProjects.length} {portfolioProjects.length === 1 ? 'project' : 'projects'}
+            {projects.length} {projects.length === 1 ? 'project' : 'projects'}
           </span>
           <div className="flex items-center gap-1">
             <button
@@ -97,7 +98,7 @@ export function ProjectsShelfView({
             scrollPaddingInline: '2.5rem',
           }}
         >
-          {portfolioProjects.map((project) => (
+          {projects.map((project) => (
             <a
               key={project.id}
               href={getProjectPath(project.slug)}
@@ -206,7 +207,7 @@ function CaseStudySectionRenderer({
   if (section.type === 'media-grid') {
     return (
       <div className="flex flex-col gap-3">
-        <div className={`flex flex-col gap-4`}>
+        <div className="flex flex-col gap-4">
           {section.items.map((item) => (
             <CaseStudyMediaCard key={item.src} item={item} />
           ))}
@@ -249,15 +250,17 @@ export function ProjectDetailInternalPage({
   onSelectProject,
 }: ProjectDetailInternalPageProps) {
   const Heading = isActive ? 'h1' : 'h2';
+  const { projects, desktop } = usePortfolioContent();
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const currentIndex = portfolioProjects.findIndex((p) => p.id === project.id);
+  const currentIndex = Math.max(
+    0,
+    projects.findIndex((p) => p.id === project.id),
+  );
   const prevProject =
-    portfolioProjects[
-      (currentIndex - 1 + portfolioProjects.length) % portfolioProjects.length
-    ];
+    projects[(currentIndex - 1 + projects.length) % projects.length] ?? project;
   const nextProject =
-    portfolioProjects[(currentIndex + 1) % portfolioProjects.length];
+    projects[(currentIndex + 1) % projects.length] ?? project;
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -270,7 +273,6 @@ export function ProjectDetailInternalPage({
         className="scrollbar-none relative h-full w-full overflow-y-auto bg-neutral-50 px-6 pt-6 pb-12 md:px-0"
       >
         <div className="mx-auto flex max-w-6xl flex-col gap-12">
-          {/* Top Navigation Bar inside the window */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <a
               href="/projects"
@@ -286,36 +288,38 @@ export function ProjectDetailInternalPage({
               <BackIcon className="h-6 w-6" />
             </a>
 
-            <div className="flex items-center gap-4">
-              <a
-                href={getProjectPath(prevProject.slug)}
-                onClick={(e) => {
-                  if (!isPlainLeftClick(e)) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onSelectProject(prevProject);
-                }}
-                className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
-                aria-label={`Previous project: ${prevProject.title}`}
-              >
-                <BackIcon className="h-2 w-2" />
-                <span className="hidden sm:inline">{prevProject.title}</span>
-              </a>
-              <a
-                href={getProjectPath(nextProject.slug)}
-                onClick={(e) => {
-                  if (!isPlainLeftClick(e)) return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onSelectProject(nextProject);
-                }}
-                className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
-                aria-label={`Next project: ${nextProject.title}`}
-              >
-                <span className="hidden sm:inline">{nextProject.title}</span>
-                <NextIcon className="h-2 w-2" />
-              </a>
-            </div>
+            {projects.length > 1 && (
+              <div className="flex items-center gap-4">
+                <a
+                  href={getProjectPath(prevProject.slug)}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onSelectProject(prevProject);
+                  }}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
+                  aria-label={`Previous project: ${prevProject.title}`}
+                >
+                  <BackIcon className="h-2 w-2" />
+                  <span className="hidden sm:inline">{prevProject.title}</span>
+                </a>
+                <a
+                  href={getProjectPath(nextProject.slug)}
+                  onClick={(e) => {
+                    if (!isPlainLeftClick(e)) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onSelectProject(nextProject);
+                  }}
+                  className="inline-flex items-center gap-1 text-sm font-medium text-black transition-opacity hover:opacity-50"
+                  aria-label={`Next project: ${nextProject.title}`}
+                >
+                  <span className="hidden sm:inline">{nextProject.title}</span>
+                  <NextIcon className="h-2 w-2" />
+                </a>
+              </div>
+            )}
           </div>
 
           <header className="mx-auto flex w-full max-w-4xl flex-col items-center text-center">
@@ -357,7 +361,6 @@ export function ProjectDetailInternalPage({
             </div>
           </header>
 
-          {/* Interleaved Media Grids & Editorial Text Sections */}
           {project.sections && project.sections.length > 0 && (
             <div className="flex flex-col gap-8 md:gap-12">
               {project.sections.map((section, index) => (
@@ -371,7 +374,7 @@ export function ProjectDetailInternalPage({
               <div className="flex flex-col gap-8">
                 <div>
                   <h3 className="text-sm font-semibold text-gray-500 uppercase">
-                    Capabilities & Tags
+                    {desktop.projectsUi.capabilitiesLabel}
                   </h3>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {project.tags.map((tag) => (
@@ -387,7 +390,7 @@ export function ProjectDetailInternalPage({
 
                 <div>
                   <h3 className="text-sm font-semibold text-gray-500 uppercase">
-                    Engineering Process
+                    {desktop.projectsUi.processLabel}
                   </h3>
                   <p className="mt-3 max-w-md leading-tight">
                     {project.process}
@@ -397,7 +400,7 @@ export function ProjectDetailInternalPage({
 
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-semibold text-gray-500 uppercase">
-                  Project Details
+                  {desktop.projectsUi.detailsLabel}
                 </h3>
                 <div className="mt-2 flex flex-col divide-y divide-gray-200 text-sm">
                   {project.credits.map((credit) => (
@@ -432,10 +435,11 @@ export default function ProjectsWindow({
   onSelectProject?: (project: PortfolioProject) => void;
   onBackToShelf?: () => void;
 }) {
-  if (projectSlug) {
+  const { projects } = usePortfolioContent();
+
+  if (projectSlug && projects.length > 0) {
     const project =
-      portfolioProjects.find((p) => p.slug === projectSlug) ??
-      portfolioProjects[0];
+      projects.find((p) => p.slug === projectSlug) ?? projects[0];
 
     return (
       <ProjectDetailInternalPage

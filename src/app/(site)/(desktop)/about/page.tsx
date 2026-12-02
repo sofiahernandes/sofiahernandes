@@ -1,22 +1,29 @@
 import type { Metadata } from 'next';
 import { AboutSeoContent } from '@/components/seo-page-content';
+import { getAboutContent, getContactAndSeo } from '@/lib/cms/queries';
 import { buildPageMetadata, getSubPageJsonLd } from '@/lib/seo';
 
-const ABOUT_DESCRIPTION =
-  'Learn about Sofia Botechia Hernandes, a Software Developer & AI Engineer in São Paulo building enterprise rebranding web platforms, headless CMS architectures, and AI automations.';
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getContactAndSeo();
+  return buildPageMetadata({
+    seo,
+    title: 'About',
+    description: seo.aboutDescription,
+    path: '/about',
+    type: 'profile',
+  });
+}
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'About',
-  description: ABOUT_DESCRIPTION,
-  path: '/about',
-  type: 'profile',
-});
-
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [about, seo] = await Promise.all([
+    getAboutContent(),
+    getContactAndSeo(),
+  ]);
   const jsonLd = getSubPageJsonLd({
+    seo,
     path: '/about',
     name: 'About',
-    description: ABOUT_DESCRIPTION,
+    description: seo.aboutDescription,
     pageType: 'AboutPage',
   });
 
@@ -26,7 +33,7 @@ export default function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <AboutSeoContent />
+      <AboutSeoContent about={about} />
     </>
   );
 }

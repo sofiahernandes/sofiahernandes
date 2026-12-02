@@ -1,21 +1,25 @@
 import type { Metadata } from 'next';
 import { ContactSeoContent } from '@/components/seo-page-content';
+import { getContactAndSeo } from '@/lib/cms/queries';
 import { buildPageMetadata, getSubPageJsonLd } from '@/lib/seo';
 
-const CONTACT_DESCRIPTION =
-  'Contact Sofia Botechia Hernandes via email, LinkedIn, GitHub, or Instagram for software engineering, AI automation, and web architecture collaborations.';
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await getContactAndSeo();
+  return buildPageMetadata({
+    seo,
+    title: 'Contact',
+    description: seo.contactDescription,
+    path: '/contact',
+  });
+}
 
-export const metadata: Metadata = buildPageMetadata({
-  title: 'Contact',
-  description: CONTACT_DESCRIPTION,
-  path: '/contact',
-});
-
-export default function ContactPage() {
+export default async function ContactPage() {
+  const seo = await getContactAndSeo();
   const jsonLd = getSubPageJsonLd({
+    seo,
     path: '/contact',
     name: 'Contact',
-    description: CONTACT_DESCRIPTION,
+    description: seo.contactDescription,
     pageType: 'ContactPage',
   });
 
@@ -25,7 +29,7 @@ export default function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ContactSeoContent />
+      <ContactSeoContent seo={seo} />
     </>
   );
 }

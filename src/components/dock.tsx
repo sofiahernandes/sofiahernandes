@@ -7,7 +7,10 @@ export interface AppConfig {
   id: string;
   name: string;
   src: string;
-  component: string;
+  actionType: 'window' | 'external';
+  component?: string;
+  href?: string;
+  dividerBefore?: boolean;
   active: boolean;
 }
 
@@ -51,9 +54,9 @@ export default function Dock({ apps, onOpenApp, className = '' }: DockProps) {
       onMouseLeave={() => setMousePosition({ x: 0, y: 0 })}
     >
       <ul className="dock-inner">
-        {apps.map((app, index) => (
+        {apps.map((app) => (
           <Fragment key={app.id}>
-            {index === 2 && (
+            {app.dividerBefore && (
               <li
                 aria-hidden="true"
                 className="mx-1.5 h-8 w-px self-center bg-white/50"
@@ -64,6 +67,7 @@ export default function Dock({ apps, onOpenApp, className = '' }: DockProps) {
               mousePosition={mousePosition}
               name={app.name}
               src={app.src}
+              href={app.actionType === 'external' ? app.href : undefined}
               onClick={() => onOpenApp(app)}
             />
           </Fragment>

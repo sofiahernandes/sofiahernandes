@@ -1,29 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import {
-  DEFAULT_FINDER_IMAGES,
-  type FinderImage,
-} from '@/lib/content/finder-images';
-import { getFinderImages } from '@/lib/finder-images';
-
-const SKELETON_COLUMNS: [string[], string[]] = [
-  ['aspect-[4/3]', 'aspect-[3/4]', 'aspect-[4/3]'],
-  ['aspect-[3/4]', 'aspect-[4/3]', 'aspect-[4/3]'],
-];
-
-let cachedFinderImages: FinderImage[] | null = null;
+import type { FinderPhotoData } from '@/lib/cms/types';
+import { usePortfolioContent } from '@/components/portfolio-content-context';
 
 function filterFinderImages(
-  images: FinderImage[],
+  images: FinderPhotoData[],
   selectedFilter: string,
-): FinderImage[] {
+): FinderPhotoData[] {
   switch (selectedFilter) {
     case 'old':
-      return images.filter((image) => image.src.includes('finder-old-images'));
+      return images.filter((image) => image.group === 'old');
     case 'new':
-      return images.filter((image) => image.src.includes('finder-new-images'));
+      return images.filter((image) => image.group === 'new');
     case 'all':
     default:
       return images;
@@ -31,9 +21,9 @@ function filterFinderImages(
 }
 
 function distributeIntoTwoColumns(
-  images: FinderImage[],
-): [FinderImage[], FinderImage[]] {
-  const columns: [FinderImage[], FinderImage[]] = [[], []];
+  images: FinderPhotoData[],
+): [FinderPhotoData[], FinderPhotoData[]] {
+  const columns: [FinderPhotoData[], FinderPhotoData[]] = [[], []];
   const heights: [number, number] = [0, 0];
   const breaks: [number[], number[]] = [[], []];
   const remaining = [...images];
@@ -65,7 +55,7 @@ function distributeIntoTwoColumns(
   return columns;
 }
 
-function FinderImageCard({ image }: { image: FinderImage }) {
+function FinderImageCard({ image }: { image: FinderPhotoData }) {
   const [loaded, setLoaded] = useState(false);
 
   return (
@@ -81,7 +71,7 @@ function FinderImageCard({ image }: { image: FinderImage }) {
       )}
       <Image
         src={image.src}
-        alt={image.alt || 'Sofia Botechia Hernandes gallery photo'}
+        alt={image.alt || 'Gallery photo'}
         width={image.width}
         height={image.height}
         sizes="(max-width: 768px) 45vw, 340px"
@@ -95,95 +85,30 @@ function FinderImageCard({ image }: { image: FinderImage }) {
 }
 
 export default function Finder() {
-  const [selectedFilter, setSelectedFilter] = useState('all');
-  const [images, setImages] = useState<FinderImage[] | null>(
-    cachedFinderImages,
+  const { finderPhotos } = usePortfolioContent();
+  const [selectedFilter] = useState('all');
+
+  const images = useMemo(
+    () => filterFinderImages(finderPhotos, selectedFilter),
+    [finderPhotos, selectedFilter],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    getFinderImages()
-      .then((loaded) => {
-        if (!cancelled) {
-          const baseImages =
-            loaded.length > 0 ? loaded : DEFAULT_FINDER_IMAGES;
-          const filtered = filterFinderImages(baseImages, selectedFilter);
-          cachedFinderImages = filtered;
-          setImages(filtered);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          const filtered = filterFinderImages(
-            DEFAULT_FINDER_IMAGES,
-            selectedFilter,
-          );
-          cachedFinderImages = filtered;
-          setImages(filtered);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedFilter]);
-
   const [leftColumn, rightColumn] = useMemo(
-    () => (images ? distributeIntoTwoColumns(images) : [[], []]),
+    () => distributeIntoTwoColumns(images),
     [images],
   );
 
   return (
     <div className="h-full w-full overflow-y-auto bg-white p-3">
-      {/*
-      <div className="w-full mb-2">
-        <select
-          value={selectedFilter}
-          onChange={(e) => setSelectedFilter(e.target.value)}
-          className="px-2 py-1 text-sm rounded-sm base-select"
-        >
-          <option value="all" className="px-2 text-sm font-rethink">
-            All Media
-          </option>
-          <option value="old" className="px-2 text-sm font-rethink">
-            Old Images
-          </option>
-          <option value="new" className="px-2 text-sm font-rethink">
-            New Images
-          </option>
-        </select>
+      <div className="grid grid-cols-2 items-start gap-3">
+        {[leftColumn, rightColumn].map((column, colIndex) => (
+          <div key={colIndex} className="flex flex-col gap-3">
+            {column.map((image) => (
+              <FinderImageCard key={image.id} image={image} />
+            ))}
+          </div>
+        ))}
       </div>
-      */}
-
-      {images === null ? (
-        <div
-          aria-busy="true"
-          aria-label="Loading gallery"
-          className="grid grid-cols-2 items-start gap-3"
-        >
-          {SKELETON_COLUMNS.map((column, colIndex) => (
-            <div key={colIndex} className="flex flex-col gap-3">
-              {column.map((aspectClass, index) => (
-                <div
-                  key={index}
-                  className={`finder-skeleton w-full rounded-xl ${aspectClass}`}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 items-start gap-3">
-          {[leftColumn, rightColumn].map((column, colIndex) => (
-            <div key={colIndex} className="flex flex-col gap-3">
-              {column.map((image) => (
-                <FinderImageCard key={image.src} image={image} />
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
