@@ -16,9 +16,14 @@ process.env.PAYLOAD_DB_PUSH = 'true';
 const forceUpdate = process.argv.includes('--force');
 
 async function seed() {
-  if (!process.env.DATABASE_URL && !process.env.POSTGRES_URL) {
+  if (
+    !process.env.DATABASE_URL &&
+    !process.env.POSTGRES_URL &&
+    !process.env.CMS_DATABASE_URL &&
+    !process.env.CMS_POSTGRES_URL
+  ) {
     console.error(
-      'Missing DATABASE_URL (or POSTGRES_URL). Configure .env.local or run `vercel env pull .env.local` before seeding.',
+      'Missing a database connection URL. Configure .env.local or run `vercel env pull .env.local` before seeding.',
     );
     process.exit(1);
   }

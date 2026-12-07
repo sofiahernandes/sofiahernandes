@@ -30,7 +30,12 @@ import type {
 } from '@/lib/cms/types';
 
 function hasDatabaseConfig(): boolean {
-  return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+  return Boolean(
+    process.env.DATABASE_URL ||
+      process.env.POSTGRES_URL ||
+      process.env.CMS_DATABASE_URL ||
+      process.env.CMS_POSTGRES_URL,
+  );
 }
 
 const fetchDesktopSettingsCached = unstable_cache(
