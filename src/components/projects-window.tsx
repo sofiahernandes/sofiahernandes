@@ -115,14 +115,23 @@ export function ProjectsShelfView({
               <div className="relative aspect-[600/820] w-[clamp(84px,12vw,110px)] transition-transform duration-300 ease-out group-hover:-translate-y-2 group-focus-visible:-translate-y-2">
                 <div className="pointer-events-none absolute inset-x-1 top-2 -bottom-1 bg-black/20 blur-md" />
                 <div className="relative h-full w-full overflow-hidden rounded-[2px] border border-black/10 shadow-[0_4px_8px_rgba(0,0,0,.18)]">
-                  <Image
-                    src={project.coverImage}
-                    alt={`${project.title} book cover`}
-                    fill
-                    sizes="(max-width: 768px) 84px, 110px"
-                    className="object-cover"
-                    priority
-                  />
+                  {project.coverImage ? (
+                    <Image
+                      src={project.coverImage}
+                      alt={`${project.title} book cover`}
+                      fill
+                      sizes="(max-width: 768px) 84px, 110px"
+                      className="object-cover"
+                      priority
+                    />
+                  ) : (
+                    <div
+                      aria-label={`${project.title} book cover`}
+                      className="flex h-full items-center justify-center bg-gradient-to-br from-[#e6d9bd] via-[#c58f69] to-[#6f4137] px-3 text-center font-serif text-sm font-semibold leading-tight text-white shadow-inner"
+                    >
+                      {project.title}
+                    </div>
+                  )}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/10 via-transparent to-white/15 opacity-70" />
                 </div>
               </div>

@@ -52,12 +52,14 @@ export async function generateMetadata({
       project.category,
       ...project.tags,
     ],
-    image: {
-      url: project.coverImage,
-      alt: `${project.title} — ${project.category} by ${seo.author.name}`,
-      width: 600,
-      height: 820,
-    },
+    image: project.coverImage
+      ? {
+          url: project.coverImage,
+          alt: `${project.title} — ${project.category} by ${seo.author.name}`,
+          width: 600,
+          height: 820,
+        }
+      : undefined,
   });
 }
 

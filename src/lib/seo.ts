@@ -324,7 +324,9 @@ export function getProjectsCollectionJsonLd(
 
 export function getProjectCaseStudyJsonLd(project: PortfolioProject) {
   const url = toAbsoluteUrl(`/projects/${project.slug}`);
-  const coverUrl = toAbsoluteUrl(project.coverImage);
+  const coverUrl = project.coverImage
+    ? toAbsoluteUrl(project.coverImage)
+    : undefined;
 
   return {
     '@context': 'https://schema.org',
@@ -339,7 +341,7 @@ export function getProjectCaseStudyJsonLd(project: PortfolioProject) {
         genre: project.category,
         dateCreated: project.year,
         inLanguage: 'en-US',
-        image: coverUrl,
+        ...(coverUrl ? { image: coverUrl } : {}),
         keywords: project.tags.join(', '),
         creator: {
           '@id': `${SITE_URL}/#person`,

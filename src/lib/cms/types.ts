@@ -204,7 +204,7 @@ export interface PortfolioProject {
   headline?: string;
   category: string;
   year: string;
-  coverImage: string;
+  coverImage: string | null;
   links: ProjectLink[];
   summaryParagraphs: string[];
   tags: string[];

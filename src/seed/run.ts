@@ -326,12 +326,14 @@ async function seed() {
       continue;
     }
 
-    const coverImageId = await ensureMediaAsset(payload, {
-      seedKey: `project-cover-${project.slug}`,
-      publicPath: project.coverImage,
-      alt: `${project.title} book cover`,
-      category: 'projects',
-    });
+    const coverImageId = project.coverImage
+      ? await ensureMediaAsset(payload, {
+          seedKey: `project-cover-${project.slug}`,
+          publicPath: project.coverImage,
+          alt: `${project.title} book cover`,
+          category: 'projects',
+        })
+      : null;
 
     const seededSections = [];
     for (let sIndex = 0; sIndex < (project.sections || []).length; sIndex++) {

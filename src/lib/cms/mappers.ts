@@ -377,7 +377,7 @@ export function mapProject(doc: PayloadProject): PortfolioProject {
     headline: doc.headline || undefined,
     category: doc.category,
     year: doc.year,
-    coverImage: coverMedia?.url || '/images/placeholder.svg',
+    coverImage: coverMedia?.url || null,
     links: (doc.links || []).map((link) => ({
       label: link.label,
       href: link.href,

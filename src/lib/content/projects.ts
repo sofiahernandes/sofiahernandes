@@ -45,7 +45,7 @@ export interface PortfolioProject {
   headline?: string;
   category: string;
   year: string;
-  coverImage: string;
+  coverImage: string | null;
   links: ProjectLink[];
   summaryParagraphs: string[];
   tags: string[];
@@ -62,7 +62,7 @@ export const portfolioProjects: PortfolioProject[] = [
     headline: 'A living brand for a living territory.',
     category: 'Brand Platform & Web Architecture',
     year: '2026',
-    coverImage: '/images/projects/amazonia-cover.png',
+    coverImage: null,
     links: [
       {
         label: 'Visit Website',
@@ -177,7 +177,7 @@ export const portfolioProjects: PortfolioProject[] = [
     headline: 'Senior judgment for AI coding agents.',
     category: 'Developer Tools & AI Agent Engineering',
     year: '2026',
-    coverImage: '/images/projects/margaret-cover.png',
+    coverImage: null,
     links: [
       {
         label: 'Documentation',
@@ -230,7 +230,7 @@ export const portfolioProjects: PortfolioProject[] = [
     headline: 'Connected care at every moment.',
     category: 'Distributed Systems & Healthcare Platform',
     year: '2025',
-    coverImage: '/images/projects/lumiere-cover.png',
+    coverImage: null,
     links: [
       {
         label: 'Web Application',
@@ -277,7 +277,7 @@ export const portfolioProjects: PortfolioProject[] = [
     headline: 'Giving, made clear and accountable.',
     category: 'Campaign Operations & Financial Validation',
     year: '2025',
-    coverImage: '/images/projects/arkana-cover.png',
+    coverImage: null,
     links: [
       {
         label: 'Web Application',
@@ -320,7 +320,7 @@ export const portfolioProjects: PortfolioProject[] = [
     headline: 'Closer to the hands that grow it.',
     category: 'Marketplace, Supply Chain & E-Commerce',
     year: '2026',
-    coverImage: '/images/projects/mana-cover.png',
+    coverImage: null,
     links: [
       {
         label: 'Web Application',
