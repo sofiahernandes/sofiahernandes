@@ -98,7 +98,6 @@ export function resolveDesktopRoute(
   seo: Pick<ContactAndSeoData, 'title' | 'siteName'> = FALLBACK_CONTACT_AND_SEO,
 ): DesktopRouteMatch | null {
   const normalized = normalizeDesktopPath(pathname);
-  const labels = desktop.folderLabels;
 
   if (normalized === '/') {
     return {
@@ -110,43 +109,16 @@ export function resolveDesktopRoute(
     };
   }
 
-  if (normalized === '/projects') {
+  const folder = getDesktopFolderRoutes(desktop.folderLabels).find(
+    (route) => route.href === normalized,
+  );
+  if (folder) {
     return {
-      kind: 'projects',
-      path: '/projects',
-      windowId: 'folder-1',
-      title: labels.projects || 'Projects',
-      documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
-    };
-  }
-
-  if (normalized === '/about') {
-    return {
-      kind: 'about',
-      path: '/about',
-      windowId: 'folder-2',
-      title: labels.about || 'About',
-      documentTitle: formatDocumentTitle(labels.about || 'About', seo),
-    };
-  }
-
-  if (normalized === '/resume') {
-    return {
-      kind: 'resume',
-      path: '/resume',
-      windowId: 'folder-3',
-      title: labels.resume || 'Resume',
-      documentTitle: formatDocumentTitle(labels.resume || 'Resume', seo),
-    };
-  }
-
-  if (normalized === '/contact') {
-    return {
-      kind: 'contact',
-      path: '/contact',
-      windowId: 'folder-4',
-      title: labels.contact || 'Contact',
-      documentTitle: formatDocumentTitle(labels.contact || 'Contact', seo),
+      kind: folder.kind,
+      path: folder.href,
+      windowId: folder.id,
+      title: folder.title,
+      documentTitle: formatDocumentTitle(folder.title, seo),
     };
   }
 
@@ -161,7 +133,7 @@ export function resolveDesktopRoute(
       kind: 'project-detail',
       path: getProjectPath(project.slug),
       windowId: 'project-detail',
-      title: `${labels.projects || 'Projects'} — ${project.title}`,
+      title: `${desktop.folderLabels.projects || 'Projects'} — ${project.title}`,
       documentTitle: formatDocumentTitle(`${project.title} — Project`, seo),
       project,
     };
@@ -179,50 +151,39 @@ export function resolveRouteForWindow(
   desktop: DesktopSettingsData = FALLBACK_DESKTOP_SETTINGS,
   seo: Pick<ContactAndSeoData, 'title' | 'siteName'> = FALLBACK_CONTACT_AND_SEO,
 ): { path: string; documentTitle: string } {
-  const labels = desktop.folderLabels;
+  const folder = getDesktopFolderRoutes(desktop.folderLabels).find(
+    (route) => route.id === windowInfo.id,
+  );
+  if (folder) {
+    return {
+      path: folder.href,
+      documentTitle: formatDocumentTitle(folder.title, seo),
+    };
+  }
 
-  switch (windowInfo.id) {
-    case 'folder-1':
+  if (windowInfo.id === 'project-detail') {
+    const project = projects.find(
+      (item) => item.slug === windowInfo.projectSlug,
+    );
+    if (project) {
       return {
-        path: '/projects',
-        documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
-      };
-    case 'folder-2':
-      return {
-        path: '/about',
-        documentTitle: formatDocumentTitle(labels.about || 'About', seo),
-      };
-    case 'folder-3':
-      return {
-        path: '/resume',
-        documentTitle: formatDocumentTitle(labels.resume || 'Resume', seo),
-      };
-    case 'folder-4':
-      return {
-        path: '/contact',
-        documentTitle: formatDocumentTitle(labels.contact || 'Contact', seo),
-      };
-    case 'project-detail': {
-      const project = projects.find(
-        (item) => item.slug === windowInfo.projectSlug,
-      );
-      if (project) {
-        return {
-          path: getProjectPath(project.slug),
-          documentTitle: formatDocumentTitle(`${project.title} — Project`, seo),
-        };
-      }
-      return {
-        path: '/projects',
-        documentTitle: formatDocumentTitle(labels.projects || 'Projects', seo),
+        path: getProjectPath(project.slug),
+        documentTitle: formatDocumentTitle(`${project.title} — Project`, seo),
       };
     }
-    default:
-      return {
-        path: '/',
-        documentTitle: formatDocumentTitle(undefined, seo),
-      };
+    return {
+      path: '/projects',
+      documentTitle: formatDocumentTitle(
+        desktop.folderLabels.projects || 'Projects',
+        seo,
+      ),
+    };
   }
+
+  return {
+    path: '/',
+    documentTitle: formatDocumentTitle(undefined, seo),
+  };
 }
 
 export function isPlainLeftClick(event: {

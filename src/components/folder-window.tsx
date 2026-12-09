@@ -2,18 +2,13 @@
 
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
-import type { PortfolioProject } from '@/lib/cms/types';
+import { FastForward, Play, Rewind } from 'lucide-react';
 import { usePortfolioContent } from '@/components/portfolio-content-context';
-import { ProjectsShelfView } from '@/components/projects-window';
-import Resume from '@/components/resume';
-import BackIcon from '../../public/images/previous-icon.svg?component';
-import NextIcon from '../../public/images/next-icon.svg?component';
-import PlayIcon from '../../public/images/play-icon.svg?component';
 
 type ClothingType = 'top' | 'bottom';
 type SelectedClothes = Record<ClothingType, string | null>;
 
-function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
+export default function FolderWindow({ isActive }: { isActive?: boolean }) {
   const Heading = isActive ? 'h1' : 'h2';
   const { about } = usePortfolioContent();
   const clothes = about.wardrobe;
@@ -182,7 +177,7 @@ function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
                   className="flex justify-center items-center glass hover:glass-highlight rounded-sm px-6 py-2"
                   aria-label="Show previous clothes"
                 >
-                  <BackIcon className="h-4 w-4" />
+                  <Rewind className="h-4 w-4 fill-[#15110F] text-[#15110F]" />
                 </button>
                 <button
                   type="button"
@@ -193,7 +188,7 @@ function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
                   className="flex justify-center items-center glass hover:glass-highlight rounded-sm px-6 py-2"
                   aria-label="Select highlighted clothing item"
                 >
-                  <PlayIcon className="h-4 w-4" />
+                  <Play className="h-4 w-4 fill-[#15110F] text-[#15110F]" />
                 </button>
                 <button
                   type="button"
@@ -201,7 +196,7 @@ function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
                   className="flex justify-center items-center glass hover:glass-highlight rounded-sm px-6 py-2"
                   aria-label="Show next clothes"
                 >
-                  <NextIcon className="h-4 w-4" />
+                  <FastForward className="h-4 w-4 fill-[#15110F] text-[#15110F]" />
                 </button>
               </div>
             </div>
@@ -210,33 +205,4 @@ function AboutFolderWindow({ isActive }: { isActive?: boolean }) {
       </div>
     </section>
   );
-}
-
-export default function FolderWindow({
-  title,
-  isActive,
-  onSelectProject,
-}: {
-  title?: string;
-  isActive?: boolean;
-  onSelectProject?: (project: PortfolioProject) => void;
-}) {
-  const { desktop } = usePortfolioContent();
-
-  if (title === desktop.folderLabels.about || title === 'About') {
-    return <AboutFolderWindow isActive={isActive} />;
-  }
-  if (title === desktop.folderLabels.resume || title === 'Resume') {
-    return <Resume isActive={isActive} />;
-  }
-  if (title === desktop.folderLabels.projects || title === 'Projects') {
-    return (
-      <ProjectsShelfView
-        isActive={isActive}
-        onSelectProject={(project) => onSelectProject?.(project)}
-      />
-    );
-  }
-
-  return <div className="h-full w-full bg-white p-5 text-sm" />;
 }

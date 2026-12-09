@@ -36,10 +36,6 @@ export function getDesktopViewport() {
   };
 }
 
-export function isCompactDesktopViewport() {
-  return false;
-}
-
 export function getDesktopWorkArea() {
   const viewport = getDesktopViewport();
   const top = MENU_BAR_HEIGHT + MENU_BAR_GAP;

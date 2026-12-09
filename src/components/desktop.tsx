@@ -12,7 +12,6 @@ import {
   clampDesktopWindow,
   getDesktopViewport,
   getDesktopWorkArea,
-  isCompactDesktopViewport,
 } from '@/lib/desktop-viewport';
 import {
   formatDocumentTitle,
@@ -50,24 +49,18 @@ function buildBaseDesktopWindows(
   desktop: DesktopSettingsData,
 ): { garden: AppWindow; home: AppWindow } {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
-  const mobile = isCompactDesktopViewport();
   const workArea = getDesktopWorkArea();
   const aspectRatio = 2700 / 1539;
   const gardenAspectRatio = 1175 / 940;
   const chromeHeight = 28;
-  const maxWindowWidth = Math.max(320, winWidth - (mobile ? 16 : 200));
+  const maxWindowWidth = Math.max(320, winWidth - 200);
   const maxWindowHeight = Math.max(220, workArea.height);
-  const maxContentWidth = maxWindowWidth;
   const maxContentHeight = maxWindowHeight - chromeHeight;
-  const homeMaxContentHeight = maxContentHeight * (mobile ? 0.9 : 0.95);
-  const width = Math.min(maxContentWidth, homeMaxContentHeight * aspectRatio);
+  const width = Math.min(maxWindowWidth, maxContentHeight * 0.95 * aspectRatio);
   const height = width / aspectRatio + chromeHeight;
-  const gardenMaxContentHeight = Math.max(
-    260,
-    (workArea.height - chromeHeight) * (mobile ? 1.2 : 1.1),
-  );
+  const gardenMaxContentHeight = Math.max(260, (workArea.height - chromeHeight) * 1.1);
   const gardenContentWidth = Math.min(
-    width * (mobile ? 0.7 : 0.65),
+    width * 0.65,
     gardenMaxContentHeight * gardenAspectRatio,
   );
   const gardenSize = {
@@ -76,12 +69,12 @@ function buildBaseDesktopWindows(
   };
   const homeWindow = clampDesktopWindow(
     {
-      x: mobile ? (winWidth - width) / 2 : winWidth - width - 24,
-      y: mobile ? 40 : (winHeight - height) / 2.5,
+      x: winWidth - width - 24,
+      y: (winHeight - height) / 2.5,
     },
     { width, height },
   );
-  const homeLift = Math.min(height * 0.1, mobile ? 40 : 72);
+  const homeLift = Math.min(height * 0.1, 72);
   const { position, size } = clampDesktopWindow(
     {
       x: homeWindow.position.x,
@@ -90,8 +83,8 @@ function buildBaseDesktopWindows(
     homeWindow.size,
   );
   const gardenOffset = {
-    x: Math.min(width * 0.1, mobile ? 50 : 150),
-    y: Math.min(height * 0.74, mobile ? 184 : 324),
+    x: Math.min(width * 0.1, 150),
+    y: Math.min(height * 0.74, 324),
   };
   const gardenWindow = clampDesktopWindow(
     {
@@ -108,8 +101,6 @@ function buildBaseDesktopWindows(
       component: 'Garden',
       position: gardenWindow.position,
       size: gardenWindow.size,
-      innerWidth: winWidth,
-      innerHeight: winHeight,
     },
     home: {
       id: 'home',
@@ -117,82 +108,43 @@ function buildBaseDesktopWindows(
       component: 'Home',
       position,
       size,
-      innerWidth: winWidth,
-      innerHeight: winHeight,
     },
   };
 }
 
 function buildFolderWindow(title: string, id: string): AppWindow {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
-  const mobile = isCompactDesktopViewport();
   const isProjects = id === 'folder-1';
   const isAbout = id === 'folder-2';
   const isResume = id === 'folder-3';
   const isContact = id === 'folder-4';
   const workArea = getDesktopWorkArea();
   const chromeHeight = 28;
-  const sideMargin = mobile ? 8 : 16;
 
   const width = isAbout
-    ? (() => {
-        const maxWindowWidth = Math.min(
-          workArea.width,
-          Math.max(320, winWidth - sideMargin * 2),
-        );
-
-        return Math.min(maxWindowWidth, Math.max(520, winWidth * 0.72));
-      })()
+    ? Math.min(
+        Math.min(workArea.width, Math.max(320, winWidth - 32)),
+        Math.max(520, winWidth * 0.72),
+      )
     : isProjects
-      ? Math.min(
-          workArea.width,
-          mobile
-            ? winWidth * 0.94
-            : Math.max(620, Math.min(860, winWidth * 0.62)),
-        )
+      ? Math.min(workArea.width, Math.max(620, Math.min(860, winWidth * 0.62)))
       : isResume
-        ? Math.min(
-            workArea.width,
-            mobile
-              ? winWidth
-              : Math.max(600, Math.min(780, winWidth * 0.6)),
-          )
-        : mobile
-          ? winWidth * 0.9
-          : Math.min(520, Math.max(320, winWidth * 0.34), workArea.width);
+        ? Math.min(workArea.width, Math.max(600, Math.min(780, winWidth * 0.6)))
+        : Math.min(520, Math.max(320, winWidth * 0.34), workArea.width);
 
   const height = isAbout
     ? Math.min(workArea.height, width / (2700 / 1540) + chromeHeight)
     : isProjects
-      ? Math.min(
-          workArea.height,
-          mobile
-            ? winHeight * 0.72
-            : Math.max(360, Math.min(440, winHeight * 0.5)),
-        )
+      ? Math.min(workArea.height, Math.max(360, Math.min(440, winHeight * 0.5)))
       : isResume
-        ? Math.min(
-            workArea.height,
-            mobile ? winHeight * 0.75 : Math.max(480, winHeight * 0.78),
-          )
-        : mobile
-          ? winHeight * 0.7
-          : Math.min(360, Math.max(240, winHeight * 0.3), workArea.height);
+        ? Math.min(workArea.height, Math.max(480, winHeight * 0.78))
+        : Math.min(360, Math.max(240, winHeight * 0.3), workArea.height);
 
+  const centered = isAbout || isResume || isProjects;
   const { position, size } = clampDesktopWindow(
     {
-      x:
-        isAbout || isResume || isProjects
-          ? (winWidth - width) / 2
-          : mobile
-            ? (winWidth - width) / 2
-            : winWidth * 0.28,
-      y:
-        isAbout || isResume || isProjects
-          ? (winHeight - height) / 2
-          : mobile
-            ? (winHeight - height) / 2
-            : winHeight * 0.2,
+      x: centered ? (winWidth - width) / 2 : winWidth * 0.28,
+      y: centered ? (winHeight - height) / 2 : winHeight * 0.2,
     },
     { width, height },
   );
@@ -209,8 +161,6 @@ function buildFolderWindow(title: string, id: string): AppWindow {
           : 'Folder',
     position,
     size,
-    innerWidth: winWidth,
-    innerHeight: winHeight,
   };
 }
 
@@ -219,8 +169,6 @@ function buildProjectDetailWindow(
   projectsLabel: string,
 ): AppWindow {
   const { width: winWidth, height: winHeight } = getDesktopViewport();
-  const fullPosition = { x: 0, y: 32 };
-  const fullSize = { width: winWidth, height: Math.max(200, winHeight - 32) };
 
   return {
     id: 'project-detail',
@@ -228,10 +176,8 @@ function buildProjectDetailWindow(
     component: 'Projects',
     projectSlug: project.slug,
     initialMaximized: true,
-    position: fullPosition,
-    size: fullSize,
-    innerWidth: winWidth,
-    innerHeight: winHeight,
+    position: { x: 0, y: 32 },
+    size: { width: winWidth, height: Math.max(200, winHeight - 32) },
   };
 }
 
@@ -431,13 +377,9 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
       }
 
       const { width: winWidth, height: winHeight } = getDesktopViewport();
-      const isMobile = isCompactDesktopViewport();
       const workArea = getDesktopWorkArea();
-      const width = Math.min(isMobile ? winWidth * 0.9 : 700, workArea.width);
-      const height = Math.min(
-        isMobile ? winHeight * 0.7 : 500,
-        workArea.height,
-      );
+      const width = Math.min(700, workArea.width);
+      const height = Math.min(500, workArea.height);
 
       const { position, size } = clampDesktopWindow(
         {
@@ -454,8 +396,6 @@ const Desktop = ({ children }: { children?: React.ReactNode }) => {
           component: appConfig.component,
           position,
           size,
-          innerWidth: winWidth,
-          innerHeight: winHeight,
         },
         'replace',
       );

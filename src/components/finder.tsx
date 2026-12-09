@@ -5,21 +5,6 @@ import Image from 'next/image';
 import type { FinderPhotoData } from '@/lib/cms/types';
 import { usePortfolioContent } from '@/components/portfolio-content-context';
 
-function filterFinderImages(
-  images: FinderPhotoData[],
-  selectedFilter: string,
-): FinderPhotoData[] {
-  switch (selectedFilter) {
-    case 'old':
-      return images.filter((image) => image.group === 'old');
-    case 'new':
-      return images.filter((image) => image.group === 'new');
-    case 'all':
-    default:
-      return images;
-  }
-}
-
 function distributeIntoTwoColumns(
   images: FinderPhotoData[],
 ): [FinderPhotoData[], FinderPhotoData[]] {
@@ -86,16 +71,10 @@ function FinderImageCard({ image }: { image: FinderPhotoData }) {
 
 export default function Finder() {
   const { finderPhotos } = usePortfolioContent();
-  const [selectedFilter] = useState('all');
-
-  const images = useMemo(
-    () => filterFinderImages(finderPhotos, selectedFilter),
-    [finderPhotos, selectedFilter],
-  );
 
   const [leftColumn, rightColumn] = useMemo(
-    () => distributeIntoTwoColumns(images),
-    [images],
+    () => distributeIntoTwoColumns(finderPhotos),
+    [finderPhotos],
   );
 
   return (

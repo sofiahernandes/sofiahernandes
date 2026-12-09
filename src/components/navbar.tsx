@@ -11,34 +11,16 @@ interface NavbarProps {
 export default function Navbar({ onNavigateHome }: NavbarProps) {
   const { desktop } = usePortfolioContent();
 
-  const getDatetime = (): string => {
-    const date = new Date();
-
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-
-    const dayName = days[date.getDay()];
-    const dayNum = date.getDate().toString().padStart(2, ' ');
-    const monthName = months[date.getMonth()];
-
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-
-    return `${dayName} ${dayNum} ${monthName} ${hours}:${minutes}`;
-  };
+  const formattedDatetime = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+    .format(new Date())
+    .replace(/,/g, '');
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 h-8 bg-white backdrop-blur-md select-none">
@@ -72,7 +54,7 @@ export default function Navbar({ onNavigateHome }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-4">
-          <span>{getDatetime()}</span>
+          <span>{formattedDatetime}</span>
         </div>
       </div>
     </header>

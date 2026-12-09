@@ -24,8 +24,6 @@ export interface AppWindow {
   component: string;
   position: { x: number; y: number };
   size: { width: number; height: number };
-  innerWidth: number;
-  innerHeight: number;
   initialMaximized?: boolean;
   projectSlug?: string;
 }
@@ -82,16 +80,11 @@ export default function Window({
   const [isResizing, setIsResizing] = useState(false);
   const [resizeDirection, setResizeDirection] = useState<string | null>(null);
   const [resizeStartPos, setResizeStartPos] = useState({ x: 0, y: 0 });
-  const [resizeStartPosition, setResizeStartPosition] = useState({
-    x: 0,
-    y: 0,
-  });
   const [resizeStartSize, setResizeStartSize] = useState({
     width: 0,
     height: 0,
   });
 
-  const windowRef = useRef<HTMLDivElement>(null);
   const positionRef = useRef(position);
   const sizeRef = useRef(size);
 
@@ -142,35 +135,16 @@ export default function Window({
 
         let newWidth = resizeStartSize.width;
         let newHeight = resizeStartSize.height;
-        let newX = resizeStartPosition.x;
-        let newY = resizeStartPosition.y;
-
-        const minWidth = 300;
-        const minHeight = 200;
 
         if (resizeDirection.includes('e')) {
-          newWidth = Math.max(minWidth, resizeStartSize.width + dx);
+          newWidth = Math.max(300, resizeStartSize.width + dx);
         }
         if (resizeDirection.includes('s')) {
-          newHeight = Math.max(minHeight, resizeStartSize.height + dy);
-        }
-        if (resizeDirection.includes('w')) {
-          const proposedWidth = resizeStartSize.width - dx;
-          if (proposedWidth >= minWidth) {
-            newWidth = proposedWidth;
-            newX = resizeStartPosition.x + dx;
-          }
-        }
-        if (resizeDirection.includes('n')) {
-          const proposedHeight = resizeStartSize.height - dy;
-          if (proposedHeight >= minHeight) {
-            newHeight = proposedHeight;
-            newY = resizeStartPosition.y + dy;
-          }
+          newHeight = Math.max(200, resizeStartSize.height + dy);
         }
 
         const nextWindow = clampDesktopWindow(
-          { x: newX, y: newY },
+          positionRef.current,
           { width: newWidth, height: newHeight },
           { avoidDock: false },
         );
@@ -205,7 +179,6 @@ export default function Window({
     isResizing,
     resizeDirection,
     resizeStartPos,
-    resizeStartPosition,
     resizeStartSize,
   ]);
 
@@ -242,10 +215,6 @@ export default function Window({
       x: pointer.x,
       y: pointer.y,
     });
-    setResizeStartPosition({
-      x: position.x,
-      y: position.y,
-    });
     setResizeStartSize({
       width: size.width,
       height: size.height,
@@ -273,27 +242,18 @@ export default function Window({
     setIsMaximized(!isMaximized);
   };
 
-  const handleMinimize = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onClose();
-  };
-
   const handleCloseClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onClose();
   };
 
-  const contentBgClass = 'bg-white';
-  const textClass = 'text-black';
-  const isInternalProjectPage = Boolean(window.projectSlug);
   const resolvedZIndex =
     zIndex ??
-    (isInternalProjectPage ? (isActive ? 40 : 30) : isActive ? 10 : 1);
+    (window.projectSlug ? (isActive ? 40 : 30) : isActive ? 10 : 1);
 
   return (
     <div
-      ref={windowRef}
-      className={`desktop-window-shell absolute rounded-sm overflow-hidden drop-shadow-md drop-shadow-black/60 transition-shadow ${contentBgClass}`}
+      className="desktop-window-shell absolute rounded-sm overflow-hidden drop-shadow-md drop-shadow-black/60 transition-shadow bg-white"
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
@@ -320,7 +280,7 @@ export default function Window({
             type="button"
             aria-label={`Minimize ${window.title} window`}
             className="desktop-window-control hidden h-3 w-3 items-center justify-center rounded-full bg-yellow-300 hover:bg-yellow-600 md:flex"
-            onClick={handleMinimize}
+            onClick={handleCloseClick}
           >
             <Minus className="desktop-window-control-icon h-2 w-2 text-yellow-900 opacity-60 hover:opacity-100" />
           </button>
@@ -334,15 +294,13 @@ export default function Window({
           </button>
         </div>
 
-        <div
-          className={`desktop-window-title flex-1 select-none text-center text-sm pr-14 ${textClass}`}
-        >
+        <div className="desktop-window-title flex-1 select-none text-center text-sm pr-14 text-black">
           {window.title}
         </div>
       </div>
 
       <div
-        className={`${contentBgClass} h-[calc(100%-1.75rem)] overflow-auto ${
+        className={`bg-white h-[calc(100%-1.75rem)] overflow-auto ${
           isDragging || isResizing ? 'pointer-events-none select-none' : ''
         }`}
       >
