@@ -193,10 +193,6 @@
   }
 
   @media (max-width: 1023px) {
-    .desktop-viewport .desktop-folders-mobile {
-      display: none;
-    }
-
     .desktop-viewport .desktop-folders-grid {
       display: block;
     }
@@ -347,39 +343,6 @@
     }
   }
 
-  .projects-carousel {
-    perspective: 1400px;
-    transform-style: preserve-3d;
-  }
-
-  .projects-carousel [data-carousel-viewport] {
-    overflow: visible;
-  }
-
-  .icon-container {
-    background: transparent;
-    border: none;
-    margin: var(--gap-x6) var(--gap-x2);
-    display: flex;
-    flex-direction: column;
-    width: 70px;
-    cursor: pointer;
-  }
-
-  @media (min-width: 768px) {
-    .icon-container {
-      margin: var(--gap-x2) var(--gap-x2);
-    }
-  }
-
-  .icon-container .name {
-    color: var(--white);
-    font-size: 0.7rem;
-    line-height: 0.9rem;
-    text-align: center;
-    margin-top: var(--gap-mini);
-  }
-
   .dock {
     width: auto;
     height: 3.6rem;
@@ -418,25 +381,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .dock-item .btn .title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    position: absolute;
-    top: -4rem;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    color: rgba(255, 255, 255, 0.9);
-    padding: 0.4rem 0.8rem;
-    border-radius: 0.3rem;
-    opacity: 0;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    transition: opacity 0.2s ease-in-out;
   }
 
   .dock-item .btn .icon {
