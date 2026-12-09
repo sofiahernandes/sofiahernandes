@@ -1,4 +1,5 @@
 import path from 'path';
+import { postgresAdapter } from '@payloadcms/db-postgres';
 import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob';
 import { buildConfig } from 'payload';
 import { fileURLToPath } from 'url';
@@ -12,7 +13,6 @@ import { AboutContent } from './globals/AboutContent';
 import { ContactAndSeo } from './globals/ContactAndSeo';
 import { DesktopSettings } from './globals/DesktopSettings';
 import { ResumeContent } from './globals/ResumeContent';
-import { getPayloadDatabaseAdapter } from './lib/payload-db';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -45,7 +45,19 @@ export default buildConfig({
       clientUploads: true,
     }),
   ],
-  db: getPayloadDatabaseAdapter(),
+  db: postgresAdapter({
+    pool: {
+      connectionString:
+        process.env.CMS_POSTGRES_URL ||
+        process.env.CMS_DATABASE_URL ||
+        process.env.DATABASE_URL ||
+        process.env.POSTGRES_URL ||
+        '',
+    },
+    push:
+      process.env.NODE_ENV !== 'production' ||
+      process.env.PAYLOAD_DB_PUSH === 'true',
+  }),
   secret: payloadSecret,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),

@@ -2,13 +2,18 @@
 
 import { useSearchParams } from 'next/navigation';
 
+const ERROR_MESSAGES: Record<string, string> = {
+  forbidden: 'This Google account is not authorized to access the admin panel.',
+  google_auth: 'Google sign-in failed. Please try again.',
+};
+
 export default function GoogleSignInButton() {
   const searchParams = useSearchParams();
-  const error = searchParams.get('error');
+  const errorMessage = ERROR_MESSAGES[searchParams.get('error') ?? ''];
 
   return (
     <div style={{ width: '100%', marginBottom: '1.25rem' }}>
-      {error === 'forbidden' && (
+      {errorMessage && (
         <p
           style={{
             marginBottom: '0.75rem',
@@ -20,23 +25,7 @@ export default function GoogleSignInButton() {
             fontSize: '0.85rem',
           }}
         >
-          This Google account is not authorized to access the admin panel.
-        </p>
-      )}
-
-      {error === 'google_auth' && (
-        <p
-          style={{
-            marginBottom: '0.75rem',
-            padding: '0.625rem 0.75rem',
-            borderRadius: '6px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#991b1b',
-            fontSize: '0.85rem',
-          }}
-        >
-          Google sign-in failed. Please try again.
+          {errorMessage}
         </p>
       )}
 

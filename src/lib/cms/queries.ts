@@ -20,14 +20,16 @@ import {
 } from '@/lib/cms/mappers';
 import { CMS_CACHE_TAGS } from '@/lib/cms/revalidate';
 import type {
-  AboutContentData,
-  ContactAndSeoData,
-  DesktopSettingsData,
   FinderPhotoData,
   PortfolioContentBundle,
   PortfolioProject,
-  ResumeContentData,
 } from '@/lib/cms/types';
+
+type GlobalSlug =
+  | 'desktop-settings'
+  | 'about-content'
+  | 'resume-content'
+  | 'contact-and-seo';
 
 function hasDatabaseConfig(): boolean {
   return Boolean(
@@ -38,80 +40,54 @@ function hasDatabaseConfig(): boolean {
   );
 }
 
-const fetchDesktopSettingsCached = unstable_cache(
-  async (): Promise<DesktopSettingsData> => {
-    if (!hasDatabaseConfig()) return FALLBACK_DESKTOP_SETTINGS;
+function createGlobalQuery<TDoc, TResult>(
+  slug: GlobalSlug,
+  tag: string,
+  mapDoc: (doc?: TDoc | null) => TResult,
+  fallback: TResult,
+) {
+  const fetchCached = unstable_cache(
+    async (): Promise<TResult> => {
+      if (!hasDatabaseConfig()) return fallback;
 
-    try {
-      const payload = await getPayload({ config });
-      const doc = await payload.findGlobal({
-        slug: 'desktop-settings',
-        depth: 2,
-      });
-      return mapDesktopSettings(doc);
-    } catch {
-      return FALLBACK_DESKTOP_SETTINGS;
-    }
-  },
-  ['cms-desktop-settings'],
-  { tags: [CMS_CACHE_TAGS.desktopSettings], revalidate: 3600 },
+      try {
+        const payload = await getPayload({ config });
+        const doc = await payload.findGlobal({ slug, depth: 2 });
+        return mapDoc(doc as TDoc);
+      } catch {
+        return fallback;
+      }
+    },
+    [`cms-${slug}`],
+    { tags: [tag], revalidate: 3600 },
+  );
+
+  return cache(() => fetchCached());
+}
+
+export const getDesktopSettings = createGlobalQuery(
+  'desktop-settings',
+  CMS_CACHE_TAGS.desktopSettings,
+  mapDesktopSettings,
+  FALLBACK_DESKTOP_SETTINGS,
 );
-
-const fetchAboutContentCached = unstable_cache(
-  async (): Promise<AboutContentData> => {
-    if (!hasDatabaseConfig()) return FALLBACK_ABOUT_CONTENT;
-
-    try {
-      const payload = await getPayload({ config });
-      const doc = await payload.findGlobal({
-        slug: 'about-content',
-        depth: 2,
-      });
-      return mapAboutContent(doc);
-    } catch {
-      return FALLBACK_ABOUT_CONTENT;
-    }
-  },
-  ['cms-about-content'],
-  { tags: [CMS_CACHE_TAGS.aboutContent], revalidate: 3600 },
+export const getAboutContent = createGlobalQuery(
+  'about-content',
+  CMS_CACHE_TAGS.aboutContent,
+  mapAboutContent,
+  FALLBACK_ABOUT_CONTENT,
 );
-
-const fetchResumeContentCached = unstable_cache(
-  async (): Promise<ResumeContentData> => {
-    if (!hasDatabaseConfig()) return FALLBACK_RESUME_CONTENT;
-
-    try {
-      const payload = await getPayload({ config });
-      const doc = await payload.findGlobal({
-        slug: 'resume-content',
-        depth: 2,
-      });
-      return mapResumeContent(doc);
-    } catch {
-      return FALLBACK_RESUME_CONTENT;
-    }
-  },
-  ['cms-resume-content'],
-  { tags: [CMS_CACHE_TAGS.resumeContent], revalidate: 3600 },
+export const getResumeContent = createGlobalQuery(
+  'resume-content',
+  CMS_CACHE_TAGS.resumeContent,
+  mapResumeContent,
+  FALLBACK_RESUME_CONTENT,
 );
-
-const fetchContactAndSeoCached = unstable_cache(
-  async (): Promise<ContactAndSeoData> => {
-    if (!hasDatabaseConfig()) return FALLBACK_CONTACT_AND_SEO;
-
-    try {
-      const payload = await getPayload({ config });
-      const doc = await payload.findGlobal({
-        slug: 'contact-and-seo',
-        depth: 2,
-      });
-      return mapContactAndSeo(doc);
-    } catch {
-      return FALLBACK_CONTACT_AND_SEO;
-    }
-  },
-  ['cms-contact-and-seo'],
-  { tags: [CMS_CACHE_TAGS.contactAndSeo], revalidate: 3600 },
+export const getContactAndSeo = createGlobalQuery(
+  'contact-and-seo',
+  CMS_CACHE_TAGS.contactAndSeo,
+  mapContactAndSeo,
+  FALLBACK_CONTACT_AND_SEO,
 );
 
 const fetchProjectsCached = unstable_cache(
@@ -176,10 +152,6 @@ const fetchFinderPhotosCached = unstable_cache(
   { tags: [CMS_CACHE_TAGS.finderGallery], revalidate: 3600 },
 );
 
-export const getDesktopSettings = cache(() => fetchDesktopSettingsCached());
-export const getAboutContent = cache(() => fetchAboutContentCached());
-export const getResumeContent = cache(() => fetchResumeContentCached());
-export const getContactAndSeo = cache(() => fetchContactAndSeoCached());
 export const getProjects = cache(() => fetchProjectsCached());
 export const getFinderPhotos = cache(() => fetchFinderPhotosCached());
 

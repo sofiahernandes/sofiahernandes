@@ -1,7 +1,4 @@
-import { aboutContent } from '@/lib/content/about';
-import { DEFAULT_FINDER_IMAGES } from '@/lib/content/finder-images';
 import { portfolioProjects } from '@/lib/content/projects';
-import { resumeContent } from '@/lib/content/resume';
 import type {
   AboutContentData,
   ContactAndSeoData,
@@ -118,13 +115,14 @@ export const FALLBACK_DESKTOP_SETTINGS: DesktopSettingsData = {
   },
 };
 
-const defaultAboutParagraphs = aboutContent.content
-  .split(/\n\s*\n/)
-  .map((p) => p.trim())
-  .filter(Boolean);
+const defaultAboutParagraphs = [
+  'As a Software Developer, I build operationally critical web applications that support large brands through major rebranding and restructuring initiatives. My work focuses on developing systems designed to handle complex architectures and support dynamic management by non-technical teams through panels and other visual interfaces. While engineering these platforms, I turn corporate requirements into maintainable, production-ready systems that teams use to manage and showcase information daily.',
+  'As part of these efforts, I have worked on large projects for Amazônia, Ativos (Banco do Brasil), Banco da Amazônia, Crown, GCB Investimentos, Totvs Techfin, and others; building and managing the digital aspects of their rebranding initiatives.',
+  'Alongside building public brand platforms, my work as a AI Engineer involves designing and deploying internal AI automations and workflows tools to accelerate everyday processes across different sectors of my organization. To achieve this, I build secure and optimized automations (including fully managed plugins for internal tools, custom AI agents, and optimized API integrations) meant to eliminate manual friction and simplify complex tasks for non-technical teams. These integrations translate advanced AI capabilities into straightforward product interfaces, directly improving operational speed, consistency, and efficiency for internal users.',
+];
 
 export const FALLBACK_ABOUT_CONTENT: AboutContentData = {
-  title: aboutContent.title,
+  title: 'A Little About Me',
   paragraphs: defaultAboutParagraphs,
   content: defaultAboutParagraphs.join('\n\n'),
   borderImage: {
@@ -186,20 +184,56 @@ export const FALLBACK_ABOUT_CONTENT: AboutContentData = {
 };
 
 export const FALLBACK_RESUME_CONTENT: ResumeContentData = {
-  title: resumeContent.title,
-  summary: resumeContent.summary,
-  displayFileName: resumeContent.fileName,
+  title: 'Resume — Sofia Botechia Hernandes',
+  summary:
+    'Curriculum vitae and downloadable PDF resume of Sofia Botechia Hernandes, Software Developer & AI Engineer based in São Paulo, Brazil.',
+  displayFileName: 'Sofia_Hernandes_Resume.pdf',
   downloadButtonLabel: 'Download PDF',
-  pdfUrl: resumeContent.pdfPath,
-  experience: resumeContent.experience.map((item) => ({ ...item })),
+  pdfUrl: '/images/resume/Sofia_Hernandes_Resume.pdf',
+  experience: [
+    {
+      company: 'FutureBrand',
+      role: 'Software Engineer Intern',
+      period: 'Aug 2025 – Present',
+      summary:
+        'Develops production-grade headless CMS platforms, internal developer tooling, and AI applications across 16+ enterprise websites and 26 production repositories, including rebranding platforms for Amazônia, Ativos (Banco do Brasil), Banco da Amazônia, Crown, GCB Investimentos, and Totvs Techfin.',
+    },
+    {
+      company: 'Freelance',
+      role: 'Software Developer & UX/UI Designer',
+      period: 'Mar 2022 – Jul 2025',
+      summary:
+        'Designed and built custom full-stack web applications and digital products for businesses and creators, from UX research and Figma prototyping to cloud deployment.',
+    },
+  ],
   education: {
-    degree: resumeContent.education.degree,
-    period: resumeContent.education.period,
-    honors: resumeContent.education.honors,
+    degree: "Bachelor's Degree in Computer Science",
+    period: '2026 – 2028',
+    honors: 'Academic Merit Award (2× Best Student)',
     coursework:
       'Algorithms and Programming Logic, Software Engineering and Systems Architecture, Full-Stack Web Development, Object-Oriented Programming and Data Structures, Database Projects, Business Management and Organizational Dynamics, AWS Cloud Practitioner Fundamentals.',
   },
-  skills: resumeContent.skills.map((skill) => ({ ...skill })),
+  skills: [
+    {
+      group: 'Frontend Engineering',
+      items:
+        'Next.js, React, React Native, TypeScript, Tailwind CSS, Framer Motion, GSAP',
+    },
+    {
+      group: 'Backend & Headless CMS',
+      items:
+        'Node.js, Express, Payload CMS, Strapi, WordPress, Prisma, REST APIs',
+    },
+    {
+      group: 'AI Engineering',
+      items:
+        'Model APIs, RAG Systems, Prompt Engineering, Multi-Agent Applications, Agentic Workflows, AI-powered CMS Automation, MCP Ecosystem',
+    },
+    {
+      group: 'Databases & Cloud',
+      items: 'PostgreSQL, MySQL, SQLite, AWS, Vercel, Railway, Cloudinary',
+    },
+  ],
 };
 
 export const FALLBACK_CONTACT_AND_SEO: ContactAndSeoData = {
@@ -322,12 +356,26 @@ export const FALLBACK_CONTACT_AND_SEO: ContactAndSeoData = {
 
 export const FALLBACK_PROJECTS: PortfolioProject[] = portfolioProjects;
 
-export const FALLBACK_FINDER_PHOTOS: FinderPhotoData[] =
-  DEFAULT_FINDER_IMAGES.map((img, index) => ({
-    id: `fallback-finder-${index + 1}`,
-    src: img.src,
-    alt: img.alt,
-    width: img.width,
-    height: img.height,
-    group: 'old',
-  }));
+export const FALLBACK_FINDER_PHOTOS: FinderPhotoData[] = (
+  [
+    [1071, 811],
+    [1079, 803],
+    [1067, 811],
+    [1079, 808],
+    [1078, 808],
+    [1077, 808],
+    [1078, 804],
+    [1072, 808],
+    [1074, 804],
+    [602, 807],
+    [1076, 803],
+    [1071, 796],
+  ] as const
+).map(([width, height], index) => ({
+  id: `fallback-finder-${index + 1}`,
+  src: `/images/finder/finder-old-images-${index + 1}.png`,
+  alt: `Sofia Botechia Hernandes gallery photo ${index + 1}`,
+  width,
+  height,
+  group: 'old',
+}));

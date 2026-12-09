@@ -1,14 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import dotenv from 'dotenv';
 
 // Load .env.local first (e.g. from `vercel env pull .env.local`), then .env
-const envLocalPath = path.resolve(process.cwd(), '.env.local');
-if (fs.existsSync(envLocalPath)) {
-  dotenv.config({ path: envLocalPath });
+for (const file of ['.env.local', '.env']) {
+  const filePath = path.resolve(process.cwd(), file);
+  if (fs.existsSync(filePath)) {
+    process.loadEnvFile(filePath);
+  }
 }
-dotenv.config();
 
 process.env.PAYLOAD_SEED = 'true';
 process.env.PAYLOAD_DB_PUSH = 'true';
